@@ -36,6 +36,10 @@ import { buildSummary } from '../data/sessionSummary';
 import { showFinish } from '../components/SessionFinish';
 import { mondayOf, weekKeys } from '../data/weeklyReport';
 import NavIcon from '../components/NavIcon';
+// **들어오자마자 사람 앞에 서는 기능 지도** (2026-11-30 · 맵시 · 주인 지시).
+// 처음 들어온 사람에게 한 번만 뜬다 — 「봤다」는 사람의 것이라 로그아웃하면 지워진다
+import GuideModal from '../components/GuideModal';
+import { 안내봤나 } from '../data/appGuide';
 // 몸 그림 조각과 칠은 **한 자리에서** 온다 (2026-10-31) — 여기가 제 것을 들고 있었다
 import { FRONT, HEAD, SKIN, SKIN_EDGE, VIEWBOX, heatPaint } from '../components/bodyShapes';
 
@@ -263,6 +267,13 @@ export default function HomePage() {
   const fetchSession = useRoutineSessionStore(s => s.fetch);
   const startSession = useRoutineSessionStore(s => s.start);
 
+  // ── **기능 지도를 들어오자마자 띄운다** ── (2026-11-30 · 맵시 · 주인 「홈화면 바로
+  // 뜨게 들어가자 마자 사용자 앞에 나오게 그리고 확인버튼까지」)
+  //
+  // 처음 그릴 때 **한 번만** 읽는다(`useState` 의 늦은 첫값) — 매 렌더에 읽으면
+  // 「확인」을 눌러 적힌 값을 그 자리에서 다시 읽어 **닫히지 않는다**
+  const [안내, set안내] = useState(() => !안내봤나());
+
   const [myRoutines, setMyRoutines] = useState([]);
   // 달력에서 오늘 하기로 담아둔 것. 없으면 카드가 아예 안 갈라진다
   const [plans, setPlans] = useState([]);
@@ -372,6 +383,9 @@ export default function HomePage() {
 
   return (
     <div>
+      {/* 들어오자마자 사람 앞에 선다 — 「확인」 하나로 닫히고 다시 안 뜬다.
+          같은 목록을 **공지(고정)와 `/support/guide`** 도 쓴다 (`data/appGuide.js`) */}
+      {안내 && <GuideModal onClose={() => set안내(false)} />}
       {/* 머리 — 앱 이름은 매일 오는 사람이 이미 안다. 한 줄로 줄이고 자리를 내준다 */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
         <LogoMark size={34} />
