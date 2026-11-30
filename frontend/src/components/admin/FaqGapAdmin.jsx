@@ -102,16 +102,34 @@ export default function FaqGapAdmin() {
               <div key={row.id} className="card list-item" style={{
                 padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12,
               }}>
-                <div style={{
-                  fontFamily: "'Bebas Neue', 'BI Sans KR', sans-serif", fontSize: 24, letterSpacing: 1,
-                  color: row.count >= 5 ? 'var(--accent)' : 'var(--text-secondary)',
-                  lineHeight: 1, minWidth: 30, textAlign: 'right', flexShrink: 0,
-                }}>{row.count}</div>
+                {/* 몇 번 쳤는지를 **색으로만** 말하지 않는다 (2026-11-27 · 맵시) —
+                    오류 칸 둘(`ErrorAdmin` · `ServerErrorAdmin`)에서 고친 그 꼴의
+                    셋째 자리다. 색이 안 보이는 눈에는 다섯 번과 한 번이 같아 보이고,
+                    여기서 수는 **FAQ 로 만들 값어치**를 가르는 것이라 더 그렇다.
+                    숫자는 늘 본문색 · 다섯 번 넘게 쳤으면 **「자주」라고 적는다**.
+                    `minWidth` 는 세 자리(100번 넘게 친 말)에서 가운데 글이 밀리던 것 */}
+                <div style={{ minWidth: 34, textAlign: 'right', flexShrink: 0 }}>
+                  <div style={{
+                    fontFamily: "'Bebas Neue', 'BI Sans KR', sans-serif", fontSize: 24, letterSpacing: 1,
+                    color: 'var(--text-primary)', lineHeight: 1,
+                  }}>{row.count}</div>
+                  {row.count >= 5 && (
+                    <div style={{ fontSize: 11, color: 'var(--accent)', lineHeight: 1.4, marginTop: 2 }}>자주</div>
+                  )}
+                </div>
 
                 <div style={{ flexGrow: 1, minWidth: 0 }}>
+                  {/* ── **사람이 친 말을 자르면 안 되는 자리다** ── (2026-11-27 · 맵시)
+                      목록은 보통 한 줄로 자르는 것이 맞다(들쭉날쭉해지지 않는다).
+                      그런데 이 카드는 **펼치는 자리가 없다** — 「지우기」뿐이다.
+                      긴 말을 치면(사람들은 문장으로 묻는다) **그 말을 어디서도
+                      전문으로 볼 수 없고**, 이 화면은 그 말을 읽어 문답을 만드는
+                      자리다. 11/27 에 오류 칸 둘에서 같은 꼴을 고쳤는데 거기는
+                      펼침이 있어서 **펼친 칸에 전문을 넣었다**. 여기는 펼침이 없으니
+                      **접히게 둔다** — 두세 줄이 되는 쪽이 못 읽는 것보다 낫다 */}
                   <div style={{
-                    fontSize: 14, color: 'var(--text-primary)',
-                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                    fontSize: 14, color: 'var(--text-primary)', lineHeight: 1.5,
+                    wordBreak: 'break-word',
                   }}>{row.term}</div>
                   {near ? (
                     <div style={{ fontSize: 11, color: 'var(--success)', lineHeight: 1.6 }}>
