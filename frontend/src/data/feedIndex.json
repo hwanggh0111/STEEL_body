@@ -1,6 +1,6 @@
 {
   "note": "뽑아 적은 파일이다. 손으로 고치지 않는다 — notices.json 에서 고치고 `npm run feed`. 본문(detail)은 public/feed-detail.json 에 따로 있고 화면이 펼칠 때 받는다.",
-  "detailVersion": "7e89c87256",
+  "detailVersion": "7ccaea26d8",
   "items": [
     {
       "key": "n-2026-11-30-map",
@@ -506,6 +506,14 @@
       "date": "2026-08-20",
       "text": "이 목록은 이제 자동으로 채워집니다",
       "notice": true,
+      "has": true
+    },
+    {
+      "key": "4d07e2f",
+      "date": "2026-11-30",
+      "text": "홈에 들어오자마자 기능 지도가 사람 앞에 선다 — 확인 하나로 닫힌다 (맵시 · 주인 지시)",
+      "label": "새 기능",
+      "scope": "안내",
       "has": true
     },
     {
@@ -1137,13 +1145,6 @@
       "label": "고침",
       "scope": "넘김",
       "has": true
-    },
-    {
-      "key": "40d7824",
-      "date": "2026-11-24",
-      "text": "모양으로 짐작하지 않고 아는 사실을 적는다 — 소셜 모양 아이디 구멍의 뿌리 (11/23 뒤)",
-      "label": "고침",
-      "scope": "보안"
     }
   ]
 }
