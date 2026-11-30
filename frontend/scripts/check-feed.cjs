@@ -186,11 +186,21 @@ if (list) ok('뽑아 적은 파일이라고 적어뒀다', /손으로 고치지 
   fs.unlinkSync(out);
 
   // React 조각에서 글자만 긁어낸다 (중첩된 children 까지)
+  //
+  // ── **글을 `text` 로 받는 조각도 있다** ── (2026-11-30 · 맵시)
+  //
+  // 본문이 이제 `<NoticeNav text={body} />` 를 지나 그려진다(공지 본문의
+  // `[이름](/주소)` 를 **누를 수 있는 줄**로 바꾸는 손이다 — 기능 지도를 공지로
+  // 띄우면서 붙였다). 위의 `h` 대역은 **컴포넌트 함수를 부르지 않으므로** 그 글은
+  // `children` 이 아니라 `props.text` 에 있다 — 그래서 이 자가 빈 글자를 받고
+  // FAIL 했다. **틀린 것은 자**였다(화면은 같은 글을 그대로 그린다).
   const textOf = (el) => {
     if (el == null || typeof el === 'boolean') return '';
     if (typeof el === 'string' || typeof el === 'number') return String(el);
     if (Array.isArray(el)) return el.map(textOf).join('');
-    return textOf(el.props && el.props.children);
+    const p = el.props || {};
+    if (p.children == null && typeof p.text === 'string') return p.text;
+    return textOf(p.children);
   };
   const say = (details, failed) => textOf(detailBody({ itemKey: 'abc123', details, failed, retry: () => {} }));
 
