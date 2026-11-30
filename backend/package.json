@@ -81,6 +81,7 @@
     "triage": "node scripts/check-triage.cjs",
     "benchenv": "node scripts/check-benchenv.cjs",
     "tokenblock": "node scripts/check-tokenblock.cjs",
+    "ownrow": "node scripts/check-ownrow.cjs",
     "lockpair": "node scripts/check-lockpair.cjs",
     "pwkick": "node scripts/check-pwkick.cjs",
     "hygiene": "node scripts/check-hygiene.cjs",
