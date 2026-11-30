@@ -1,6 +1,6 @@
 {
   "note": "뽑아 적은 파일이다. 손으로 고치지 않는다 — notices.json 에서 고치고 `npm run feed`. 본문(detail)은 public/feed-detail.json 에 따로 있고 화면이 펼칠 때 받는다.",
-  "detailVersion": "92dc4f1e45",
+  "detailVersion": "7fc59f049d",
   "items": [
     {
       "key": "n-2026-10-26-c",
@@ -498,6 +498,14 @@
       "date": "2026-08-20",
       "text": "이 목록은 이제 자동으로 채워집니다",
       "notice": true,
+      "has": true
+    },
+    {
+      "key": "000f875",
+      "date": "2026-11-30",
+      "text": "재는 자가 라이브를 안 베끼고 있었다 — 1.5배 나쁜 수로 판단이 둘 서 있었다 (벼림)",
+      "label": "빨라짐",
+      "scope": "재기",
       "has": true
     },
     {
@@ -1127,14 +1135,6 @@
       "date": "2026-11-23",
       "text": "전수 리뷰로 찾은 버그 스물을 고친다 — 기록 중복 · 앞 사람 기록 · 저장 실패 · 보안 구멍",
       "label": "고침",
-      "has": true
-    },
-    {
-      "key": "9ee0b0c",
-      "date": "2026-11-23",
-      "text": "「맨 위로」 밑에 마지막 글이 영영 깔렸다 — 본문 여백이 잰 높이를 읽는다",
-      "label": "고침",
-      "scope": "배치",
       "has": true
     }
   ]
