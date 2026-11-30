@@ -206,8 +206,23 @@ export default function RestBar({ bottom = 'var(--tabbar-h, 60px)' }) {
         // 9px 낮아진다 — 띠는 제 높이를 재서 알리므로(`--restbar-h`) 알림과 「맨 위로」가
         // **저절로 따라 내려온다**(`check-layer` 가 그 쌓임을 본다).
         background: finished ? 'var(--success-dim)' : 'var(--bg-secondary)',
-        padding: '9px 14px',
-        display: 'flex', alignItems: 'center', gap: 12,
+        padding: '9px 14px 10px',
+        // ── ★ **두 줄로 나눈다** ── (2026-11-30 · 맵시 · 시안 1130 A안 · 주인이 골랐다)
+        //
+        // 한 줄에 다섯이 서 있었다(아이콘 · 시간 · 다음 세트 · +30 · 멈춤 · ×).
+        // 셈: 폰 **320** 에서 아이콘·단추·틈이 **225px** 를 먹고 글에 95 가 남는데
+        // 큰 숫자가 50 이니 **다음 세트 줄에 37px** 다 — 「다음 · 3세트 · 60kg 10회」는
+        // 약 110px 가 필요하다. 그래서 **쉬는 동안 다음에 들 것을 못 읽었다**(그 줄이
+        // 다른 화면에 가 있는 사람에게는 **유일한 자리**다 · 10/01 머리글).
+        //
+        // 글과 손이 **폭을 다투지 않게** 줄을 나눈다 — 윗줄은 통째로 글의 자리,
+        // 아랫줄은 단추 셋이 **1:1:1 로 폭을 나눈다**(「멈춤 ↔ 이어서」로 글자 수가
+        // 바뀌어도 줄이 안 흔들린다. 전에는 눌릴 때마다 옆이 밀렸다).
+        //
+        // 값은 **띠가 약 48px 높아지는 것** 하나인데, 이 집은 그 값을 이미 받친다 —
+        // 띠가 제 높이를 재서 `--restbar-h` 에 적으므로(11/19) 알림과 「맨 위로」가
+        // **저절로 따라 내려온다**(`check-layer` 가 그 쌓임을 본다).
+        display: 'flex', flexDirection: 'column', gap: 9,
         // 차오르는 칸이 이 안에서 선다
         overflow: 'hidden',
       }}
@@ -234,6 +249,8 @@ export default function RestBar({ bottom = 'var(--tabbar-h, 60px)' }) {
         clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap',
       }}>{읽을글}{label ? ` · ${label}` : ''}</span>
 
+      {/* ── 윗줄 — 글의 자리 ── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, position: 'relative' }}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0 }} aria-hidden="true">
         <circle cx="12" cy="13" r="8" />
         <path d="M12 9v4l2.5 2M9 2h6" />
@@ -255,7 +272,7 @@ export default function RestBar({ bottom = 'var(--tabbar-h, 60px)' }) {
           }
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
           {/* 눈으로 읽는 숫자다 — 낭독기에는 위의 거친 눈금이 간다(여기까지 읽히면
               매초 두 번 말하는 셈이다). 막대를 걷은 자리를 받아 조금 키운다 */}
           <span aria-hidden="true" style={{
@@ -266,9 +283,14 @@ export default function RestBar({ bottom = 'var(--tabbar-h, 60px)' }) {
               `min-width` 기본값이 `auto` 다. 사람이 지은 긴 종목 이름이 들어오면
               바닥 바 밖으로 삐져나갔다. 운동하는 동안 계속 보이는 자리다
               (2026-11-16 · 맵시) */}
+          {/* ── **자르지 않는다** ── (2026-11-30 · 맵시 · A안)
+              11/16 에 `minWidth: 0` 을 넣어 **삐져나가는 것**을 막았고, 그때는 한 줄에
+              다섯이 서 있어 자르는 것이 맞았다. 두 줄로 나눈 지금은 윗줄이 통째로
+              글의 자리다 — **접히게 둔다.** 긴 종목 이름(사람이 짓는다)에서 두 줄이
+              되는 쪽이 못 읽는 것보다 낫고, 띠는 제 높이를 재서 알린다 */}
           <span style={{
             fontSize: 12, color: 'var(--text-secondary)', minWidth: 0,
-            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            lineHeight: 1.45, wordBreak: 'break-word',
           }}>{paused ? '멈춤'
             : finished ? '다음 세트 하세요'
             : nextLine(view, label)}</span>
@@ -277,28 +299,49 @@ export default function RestBar({ bottom = 'var(--tabbar-h, 60px)' }) {
             여기 `height: 4 + marginTop: 5` = 9px 이 있었고, 그 9px 이 글자를 키운 폰에서
             가장 먼저 가려지던 자리다 */}
       </div>
+      </div>
 
-      {!finished && (
-        <>
-          {/* 글자는 **「+30」 두 자**다(띠가 좁아 단위를 뺐다). 그러면 화면 읽기로는
-              「플러스 삼십」만 들려 **무엇이 30인지** 알 길이 없다 — 쉬는 띠에는
-              초·세트·무게가 다 있다. 보이는 꼴은 그대로 두고 **이름만 붙인다**
-              (2026-11-30 · 맵시) */}
-          <button className="btn-secondary" aria-label="30초 더" style={{ flexShrink: 0, padding: '6px 10px' }} onClick={() => add(30)}>+30</button>
-          <button className="btn-secondary" style={{ flexShrink: 0, padding: '6px 10px' }} onClick={paused ? resume : pause}>
-            {paused ? '이어서' : '멈춤'}
-          </button>
-        </>
-      )}
-
-      <button
-        onClick={finished ? ackFinished : stop}
-        aria-label="닫기"
-        style={{
-          background: 'none', border: 'none', cursor: 'pointer',
-          color: 'var(--text-muted)', fontSize: 18, lineHeight: 1, padding: 4, flexShrink: 0,
-        }}
-      >×</button>
+      {/* ── 아랫줄 — 손의 자리. 셋이 **폭을 나눠 가진다** ──
+          `flex: 1` 셋이라 글자 수가 바뀌어도(「멈춤 ↔ 이어서」) 줄이 흔들리지 않는다.
+          닿는 자리도 38px 로 커진다(한 줄 때는 ~30px 이었다) */}
+      <div style={{ display: 'flex', gap: 6, position: 'relative' }}>
+        {!finished ? (
+          <>
+            {/* **단위를 되돌렸다.** 한 줄 때는 자리가 없어 「+30」 두 자였고, 그래서
+                화면 읽기로 「플러스 삼십」만 들렸다(11/30 아침에 이름만 붙여 뒀다).
+                두 줄이 되며 폭이 생겼으니 **눈으로도 초**라고 말한다 */}
+            <button className="btn-secondary" style={{ flex: 1, minHeight: 38, padding: 0, fontSize: 12 }} onClick={() => add(30)}>+30초</button>
+            <button className="btn-secondary" style={{ flex: 1, minHeight: 38, padding: 0, fontSize: 12 }} onClick={paused ? resume : pause}>
+              {paused ? '이어서' : '멈춤'}
+            </button>
+            {/* ── × 를 **글자로 바꾼다** ── (A안)
+                「멈춤」 옆 26px 짜리 × 가 **묻는 것 없이 타이머를 죽이고** 있었다 —
+                운동하며 누르는 자리다. 글자로 적으면 무엇을 하는 단추인지 보이고,
+                닿는 자리가 커지면서 **옆 단추와 섞이지 않는다**.
+                흐린 색으로 두어 셋 중 **가장 약하게** 보이게 한다 */}
+            <button
+              className="btn-secondary"
+              style={{ flex: 1, minHeight: 38, padding: 0, fontSize: 12, color: 'var(--text-muted)' }}
+              onClick={stop}
+            >그만</button>
+          </>
+        ) : (
+          <>
+            {/* 끝났을 때 — **적는 자리로 데려가는 것**이 이 띠의 마지막 일이다.
+                「닫기」는 곁에 작게 둔다(6초 뒤 스스로도 사라진다 · 11/23 머리글) */}
+            <button
+              className="btn-secondary"
+              style={{ flex: 3, minHeight: 38, padding: 0, fontSize: 12, borderColor: 'var(--success)', color: 'var(--success)' }}
+              onClick={() => { ackFinished(); if (location.pathname !== '/train') navigate('/train'); }}
+            >적으러 가기</button>
+            <button
+              className="btn-secondary"
+              style={{ flex: 1, minHeight: 38, padding: 0, fontSize: 12, color: 'var(--text-muted)' }}
+              onClick={ackFinished}
+            >닫기</button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -31,7 +31,21 @@ export function safeBackTo(value) {
   return to;
 }
 
+// ── **처음 들어온 사람은 안내를 한 번 거친다** ── (2026-11-30 · 맵시)
+//
+// 가입하면 바로 「오늘」에 떨어졌다. 그런데 **서랍(머리의 내 계정)에 든 다섯**은
+// 아무 표시가 없어 눌러보지 않으면 못 찾고, 기어 속 설정함도 그렇다 —
+// 「어디에 뭐가 있나」를 말해주는 자리가 앱에 하나도 없었다(주인 지시 · 시안 B안).
+//
+// **들고 온 자리가 있으면 그것이 이긴다.** 홈페이지의 「가입하고 열기 — 몸 지도」로
+// 들어온 사람을 안내로 데려가면 10/20 에 고친 그 거짓말이 되살아난다. 안내는
+// **갈 곳이 따로 없는 사람**에게만 끼어든다.
+import { 안내봤나 } from './appGuide';
+
 /** 로그인·가입이 끝난 뒤 갈 자리. 들고 온 것이 없으면 「오늘」이다. */
 export function afterAuthPath(value) {
-  return safeBackTo(value) || '/home';
+  const to = safeBackTo(value);
+  if (to) return to;
+  // 이 기기에서 아직 안 봤으면 안내 한 장을 거친다 (`appGuide` 의 `안내봤나` 머리글)
+  return 안내봤나() ? '/home' : '/support/guide';
 }

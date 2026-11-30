@@ -58,6 +58,7 @@ const GymPage = lazy(() => import('./pages/GymPage'));
 // 홈의 「블랙아이언 소개」는 그대로 홈페이지(`/site`)로 간다: 그쪽은 로그인 없이
 // 보는 **남에게 보여주는 글**이고, 이쪽은 **내 숫자가 문장에 박히는** 화면이다
 const IntroPage = lazy(() => import('./pages/IntroPage'));
+const GuidePage = lazy(() => import('./pages/GuidePage'));
 const HomePage = lazy(() => import('./pages/HomePage'));
 // 홈페이지 — **앱 밖으로 나가 새 화면으로 열린다** (2026-09-04).
 // 껍데기(Layout) 밖에 건다 — 아래 탭바도 내 계정도 없는, 웹사이트 같은 자리다
@@ -191,6 +192,10 @@ export default function App() {
                 <Route path="support/notices" element={<NoticeArchive />} />
                 {/* 앱 소개 — 고객센터의 하위다 (위 `IntroPage` 머리글) */}
                 <Route path="support/intro" element={<IntroPage />} />
+                {/* **어디에 뭐가 있나** — 새 계정이 처음 들어오면 한 번 뜬다
+                    (2026-11-30 · 시안 `1130-rest` B안). 고객센터 · 설정함에서도 열린다.
+                    로그인 **안**이다 — 탭바와 머리가 있어야 「아래 탭 넷」이 말이 된다 */}
+                <Route path="support/guide" element={<GuidePage />} />
                 {/* 없어진 주소(북마크·홈 화면 바로가기·옛 PWA 캐시)는 홈으로 보낸다.
                     이벤트 페이지를 지우면서 /event 가 빈 화면이 됐다 — 라우트가 없으면
                     Layout 안이 통째로 비어서 앱이 죽은 것처럼 보인다. */}

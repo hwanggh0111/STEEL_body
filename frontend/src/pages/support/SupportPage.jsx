@@ -431,6 +431,23 @@ export default function SupportPage() {
           <span>이 앱이 무엇을 하는지 보기</span>
           <span style={{ marginLeft: 'auto', color: 'var(--text-muted)' }}>&rsaquo;</span>
         </button>
+
+        {/* **어디에 뭐가 있나** — 새 계정이 처음 들어올 때 뜨는 그 한 장이다
+            (2026-11-30 · 맵시). 소개 바로 아래가 맞는 자리다 — 소개는 「무엇을 하나」,
+            이쪽은 「어디에 있나」다. `다시보기` 를 들고 가면 「시작하기」가
+            **돌아가기**로 바뀐다(처음 온 사람의 「한 번」을 안 써버린다) */}
+        <button
+          onClick={() => navigate('/support/guide', { state: { 다시보기: true } })}
+          style={{
+            background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+            display: 'flex', alignItems: 'center', gap: 10, width: '100%',
+            fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'inherit',
+            marginTop: 14,
+          }}
+        >
+          <span>어디에 뭐가 있나 — 기능 지도</span>
+          <span style={{ marginLeft: 'auto', color: 'var(--text-muted)' }}>&rsaquo;</span>
+        </button>
       </div>
 
       {/* 앱 정보 — 표로 벌려두면 세 줄짜리가 여섯 줄이 된다. 한 줄로 붙인다.

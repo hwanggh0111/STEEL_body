@@ -77,6 +77,10 @@ export const SUBSCREENS = {
   // 그날까지 라우트가 아예 없어서 못 열리던 화면이다 (`App.jsx` 의 `IntroPage` 머리글)
   '/support/intro':   { label: '앱 소개',   tab: null },
   '/support':         { label: '고객센터',  tab: null },
+  // 어디에 뭐가 있나 — 새 계정이 처음 들어오면 한 번 뜨고, 고객센터·설정함에서도
+  // 열린다 (2026-11-30 · 맵시). **켜질 탭이 없다** — 이 화면은 탭 넷을 통째로
+  // 가리키는 자리라 그중 하나를 켜면 거짓이 된다
+  '/support/guide':   { label: '어디에 뭐가 있나', tab: null },
   '/reminders':       { label: '운동 알림', tab: null },
   '/admin':           { label: '관리자',    tab: null },
 };

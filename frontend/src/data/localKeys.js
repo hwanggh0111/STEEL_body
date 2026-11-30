@@ -111,6 +111,12 @@ export const LOCK_BIO_KEY = 'steelbody_lock_bio';
 // 않고 다 해볼 수 있었다). 네 자리와 같은 기기의 것이라 로그아웃해도 남긴다
 export const LOCK_TRIES_KEY = 'steelbody_lock_tries';
 
+// **어디에 뭐가 있나 안내를 봤나** (`data/appGuide.js` · 2026-11-30 · 맵시).
+// **사람의 것**이다 — 같은 기기에서 다음 사람이 로그인하면 그 사람에게는 처음이다.
+// 안 지우면 이 파일 머리글이 적어둔 그 꼴이 된다(앞 사람의 「봤다」가 남아 새 사람이
+// 안내를 영영 못 본다).
+export const GUIDE_SEEN_KEY = 'steelbody_guide_seen';
+
 export const PER_USER_KEYS = [
   // 누구인지 · 기억해둔 것
   TOKEN_KEY, NICKNAME_KEY, ROLE_KEY, EMAIL_KEY,
@@ -133,6 +139,7 @@ export const PER_USER_KEYS = [
   HOME_RESUME_KEY,
   BREATH_LOG_KEY,
   SORE_KEY,
+  GUIDE_SEEN_KEY,
 ];
 
 // ── 기기의 것. 로그아웃해도 남긴다 ──
