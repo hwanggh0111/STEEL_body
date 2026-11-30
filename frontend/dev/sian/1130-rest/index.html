@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시안 · 11/30 — 쉬는 띠 보강 · 새 계정 안내</title>
+<!-- 개발 서버에서만 산다: dev/ 는 dist 로 복사되지 않는다 (vite.config.js 의 devPreviewPlugin 머리글).
+     시안은 배포하지 않는다 — /dev/sian/<날짜>/ 에 둔다 (2026-11-12 주인 결정) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+  :root { --bg:#0b0a08; --card:#1b1712; --line:#332b1e; --t1:#eae4d6; --t2:#aaa28e; --gold:#eeb77d; --new:#7fa8d9; --warn:#d29a5f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--t1); font:14px/1.65 'Barlow','IBM Plex Sans KR',sans-serif; }
+  header { padding:24px 24px 8px; }
+  h1 { font:400 34px/1 'Bebas Neue','IBM Plex Sans KR',sans-serif; letter-spacing:2px; margin:0 0 8px; }
+  h1 em { font-style:normal; color:var(--gold); }
+  h2 { font:600 15px/1.5 'Barlow','IBM Plex Sans KR',sans-serif; letter-spacing:.5px; color:var(--t2);
+       margin:30px 24px 0; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  .sub { color:var(--t2); margin:0; max-width:94ch; }
+  .sub b { color:var(--new); font-weight:600; }
+  .row { display:flex; gap:28px; overflow-x:auto; padding:16px 24px 28px; align-items:flex-start; }
+  .col { flex:0 0 390px; display:flex; flex-direction:column; gap:12px; }
+  .cap { font:400 17px 'Bebas Neue','IBM Plex Sans KR',sans-serif; letter-spacing:1.5px; color:var(--gold); }
+  .cap.now { color:var(--t2); }
+  .cap small { display:block; font:12.5px 'Barlow','IBM Plex Sans KR',sans-serif; letter-spacing:0; color:var(--t2); }
+  iframe { width:390px; height:844px; border:1px solid var(--line); background:#12100c; display:block; }
+  .lead { border-left:2px solid var(--warn); padding-left:12px; margin:10px 24px 0; max-width:94ch; color:var(--t2); }
+  .lead b { color:var(--t1); font-weight:600; }
+  .lead.rec { border-color:var(--new); }
+  a { color:var(--gold); }
+  @media (max-width:440px) { header, .row { padding-left:16px; padding-right:16px; } .col { flex-basis:100%; } iframe { width:100%; } h2 { margin-left:16px; margin-right:16px; } .lead { margin-left:16px; margin-right:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>시안 · <em>11/30</em> — 쉬는 띠 보강 · 새 계정 안내</h1>
+  <p class="sub">주인: 「ui를 좀 보강하자」 → 쉬는 띠. 그리고 「첫 화면의 뭔 기능 있는지 딴 화면으로
+    보여지게 · 전체 기능을 네비게이션으로 · 새 계정들에 튜토리얼 같은 걸로」 → 새 계정 안내.
+    <b>파란 테두리</b>가 바꾼 꼴, 점선이 지금 꼴이다. 화면 속 숫자는 예시다. 옆으로 넘겨 본다.
+    <a href="/dev">← 개발 미리보기</a> · <a href="../1120/">11/20 UI 시안 열다섯</a></p>
+
+  <p class="lead"><b>★ 둘 다 꼴만 다룹니다 — 다만 성격이 다릅니다.</b>
+    쉬는 띠는 <b>있는 것을 다시 세우는 일</b>이고(새 자료·서버 칸 없음),
+    새 계정 안내는 <b>화면 하나가 느는 일</b>입니다(「봤다」 표시 한 칸을 사람마다 둡니다).</p>
+
+  <h2>① 쉬는 띠 — 한 줄에 다섯이 서 있다</h2>
+  <p class="lead" style="border-color:var(--gold)"><b>지금 걸리는 것(셈):</b> 폰 320 에서
+    아이콘·단추 셋·틈이 <b>225px</b> 를 먹고 글에 <b>95px</b> 가 남습니다. 큰 숫자가 50 이니
+    다음 세트 줄에 <b>37px</b> — 「다음 · 3세트 · 60kg 10회」는 약 110px 가 필요합니다.
+    쉬는 동안 다른 화면에 가 있으면 <b>이 줄이 유일한 자리</b>입니다.</p>
+  <div class="row">
+    <div class="col">
+      <div class="cap now">지금<small>한 줄에 다섯 · 320 과 긴 이름에서</small></div>
+      <iframe src="01-now.html" title="지금"></iframe>
+    </div>
+    <div class="col">
+      <div class="cap">A안 — 두 줄로 나눈다<small>글은 윗줄 · 손은 아랫줄(1:1:1)</small></div>
+      <iframe src="02-A.html" title="A안"></iframe>
+    </div>
+    <div class="col">
+      <div class="cap">B안 — 높이를 지킨다<small>시계 그림과 × 를 걷는다</small></div>
+      <iframe src="03-B.html" title="B안"></iframe>
+    </div>
+    <div class="col">
+      <div class="cap">C안 — 누르면 펼친다<small>평소엔 글만 · 8초 뒤 접힘</small></div>
+      <iframe src="04-C.html" title="C안"></iframe>
+    </div>
+  </div>
+  <p class="lead rec"><b>맵시 권고 — A안.</b> 값이 「띠가 48px 높아진다」 하나뿐이고,
+    그 값은 이 집이 이미 받칠 수 있습니다(띠가 제 높이를 재서 알립니다 — 알림·「맨 위로」가
+    저절로 따라 내려옵니다). B안은 높이를 지키지만 <b>시계 그림을 걷고 길게 누르기를 더합니다</b>
+    — 눈에 안 보이는 손입니다. C안은 셋 중 <b>유일하게 기능이 느는 쪽</b>이라 출시 뒤로 미룹니다.</p>
+
+  <h2>② 새 계정 안내 — 「어디에 뭐가 있나」</h2>
+  <p class="lead" style="border-color:var(--gold)"><b>지금은 아무 안내가 없습니다.</b>
+    가입하면 바로 「오늘」에 떨어지고, <b>서랍(머리의 내 계정)</b>에 든 다섯(기능성운동 ·
+    운동 알림 · 부위 · 고객센터 · 관리자)은 <b>아무 표시가 없어</b> 눌러보지 않으면 못 찾습니다.
+    기어(⚙) 안의 설정함도 그렇습니다.</p>
+  <div class="row">
+    <div class="col">
+      <div class="cap">A안 — 넘기는 네 장<small>탭 하나에 한 장 · 건너뛰기</small></div>
+      <iframe src="05-tour-A.html" title="안내 A안"></iframe>
+    </div>
+    <div class="col">
+      <div class="cap">B안 — 앱 지도 한 장<small>누르면 그 화면으로 · 고객센터에 상시</small></div>
+      <iframe src="06-tour-B.html" title="안내 B안"></iframe>
+    </div>
+    <div class="col">
+      <div class="cap">C안 — 그 자리에서 짚어준다<small>실제 화면 위 세 걸음</small></div>
+      <iframe src="07-tour-C.html" title="안내 C안"></iframe>
+    </div>
+  </div>
+  <p class="lead rec"><b>맵시 권고 — B안(지도 한 장).</b> 주인이 말한 그대로의 꼴입니다 —
+    「전체 기능이 어디 있고 그걸 네비게이션으로」. 넘김이 없어 건너뛸 것이 없고,
+    <b>줄을 누르면 그 화면으로 가니 읽고 끝이 아니라 길이 됩니다.</b>
+    그리고 <b>고객센터·설정함에 같은 장을 두면</b> 새 계정뿐 아니라 이미 쓰는 사람에게도 쓸모가 있습니다
+    (화면 하나로 둘을 겸합니다). A안은 익숙하지만 <b>대개 건너뛰기를 누릅니다</b>.
+    C안은 가리키는 자리를 재야 해서 <b>화면이 바뀌면 조용히 어긋납니다</b>.</p>
+
+  <p class="lead" style="border-color:var(--warn)"><b>고르시면 그 자리에서 붙입니다.</b>
+    섞어도 됩니다 — 예를 들어 <b>쉬는 띠 A + 안내 B</b>, 또는 안내는 B 로 두고
+    「처음이라면 이 순서」 세 줄만 먼저 넣는 식입니다.</p>
+</header>
+</body>
+</html>
