@@ -1,0 +1,125 @@
+// ── **비밀번호를 섞는 값이 선 안에 있고, 그 값을 헛되이 치르지 않는가** ──
+//    (2026-11-30 · 벼림 · 주인 「계속 봐봐」)
+//
+//   npm run bcrypt   (backend/ · `npm run check` 에도 들어 있다)
+//
+// ── 왜 생겼나 ──
+//
+// `BCRYPT_ROUNDS = 12` 에 **까닭이 한 줄도 없었다.** 11/30 에 「까닭 없는 수가
+// 중요한 판단을 받치는」 꼴을 둘 잡고(`bench` 의 조건 · 힙 뚜껑 256) 전수로 깔다가
+// 나온 자리다. 재 보니 **12 는 선 안**이지만(권고 10 이상), 그 값이 싸지 않다 —
+//
+//     바퀴 10 →  79ms      바퀴 12 → 407ms      바퀴 13 → 610ms
+//
+// ★ `bcryptjs` 는 **순수 자바스크립트**라 `await` 로 불러도 **이벤트 루프를 민다**
+// (바퀴 12 에서 386ms). **로그인 한 번이 그 순간 다른 사람 요청을 0.4초 밀어낸다.**
+// 바퀴를 내려 그 값을 깎는 것은 **비밀번호를 약하게 만드는 쪽**이라 하지 않는다.
+// 고칠 자리는 손이다(네이티브 `bcrypt` → 스레드풀). 그것은 `node-gyp` 가 필요해
+// **Render 빌드가 깨질 수 있어** 판 올림과 같은 짬으로 넘겼다.
+//
+// 그래서 이 자는 **지금 지켜져 있는 것을 지킨다** —
+//   ① 바퀴 수가 **10~12** 안인가 (아래로도 · 위로도 선이 있다)
+//   ② 그 수에 **까닭이 적혀 있는가** (까닭 없는 수가 다시 서지 않게)
+//   ③ ★ **틀린 번호마다 해시 비용을 치르지 않는가** — 번호(인증코드)를 **bcrypt
+//      앞에서** 본다. 뒤에 두면 틀린 번호 하나가 0.4초를 태운다
+//   ④ ★ 소셜 가입의 무작위 비번 해시가 **계정을 만들 때만**인가 — 로그인마다
+//      치르면 소셜로 들어오는 사람 전부가 그 0.4초를 낸다
+//   ⑤ 바퀴 수가 **한 자리에서만** 온다 (`config/security.js`)
+//
+// 되돌려-FAIL: `--되돌려` 를 주면 **바퀴를 13 으로, 번호 보기를 bcrypt 뒤로** 옮긴
+// 판으로 읽는다(파일은 안 건드린다) → ①③ 이 FAIL 로 울어야 한다.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const SEC = path.join(ROOT, 'backend', 'src', 'config', 'security.js');
+const AUTH = path.join(ROOT, 'backend', 'src', 'routes', 'auth.js');
+const OAUTH = path.join(ROOT, 'backend', 'src', 'routes', 'oauth.js');
+const 되돌려 = process.argv.includes('--되돌려');
+
+let bad = 0;
+const ok = (name, got, want) => {
+  const pass = JSON.stringify(got) === JSON.stringify(want);
+  if (!pass) bad += 1;
+  console.log((pass ? 'OK   ' : 'FAIL ') + name + ' → ' + JSON.stringify(got)
+    + (pass ? '' : ' (기대: ' + JSON.stringify(want) + ')'));
+};
+if (되돌려) console.log('── 되돌려: 바퀴를 **13** 으로 · 번호 보기를 **bcrypt 뒤로** 옮긴 판으로 읽는다 — 아래에 FAIL 이 있어야 한다 ──');
+
+let sec = fs.readFileSync(SEC, 'utf8');
+if (되돌려) sec = sec.replace(/const BCRYPT_ROUNDS = \d+;/, 'const BCRYPT_ROUNDS = 13;');
+
+// ── ① 바퀴 수가 선 안인가 ─────────────────────────────────────────────────
+console.log('── ① 바퀴 수 ──');
+const 바퀴 = Number(/const BCRYPT_ROUNDS = (\d+);/.exec(sec)?.[1]);
+ok('바퀴 수를 읽었다', Number.isInteger(바퀴), true);
+console.log('       바퀴 ' + 바퀴);
+// 아래로도 선이 있다 — 10 보다 낮으면 비밀번호가 약해진다(권고 하한)
+ok('★ 바퀴가 10 보다 작지 않다', 바퀴 >= 10, true);
+// 위로도 선이 있다 — 13 은 610ms 다. 로그인 한 번이 사람을 그만큼 세운다
+ok('★ 바퀴가 12 를 넘지 않는다 (13 은 610ms — 재서 나온 수)', 바퀴 <= 12, true);
+
+// ── ② 까닭이 적혀 있는가 ──────────────────────────────────────────────────
+console.log('\n── ② 까닭이 적혀 있는가 ──');
+ok('재서 나온 수가 그 줄 위에 적혀 있다', /바퀴 10 →/.test(sec), true);
+ok('★ 루프를 민다는 것이 적혀 있다', /이벤트 루프를 민[다당]/.test(sec), true);
+ok('  고칠 자리가 손(네이티브)이라고 적혀 있다', /node-gyp/.test(sec), true);
+
+// ── ③ 틀린 번호마다 해시 비용을 치르지 않는가 ─────────────────────────────
+//
+//   `routes/auth.js` 의 가입 길에서 **인증번호 보기**가 `bcrypt.hash` 보다 **앞**에
+//   있어야 한다. 줄 번호로 견준다 — 뒤로 가면 틀린 번호 하나가 0.4초를 태운다
+console.log('\n── ③ 틀린 번호가 해시 비용을 안 태우는가 ──');
+// ★ **가입 길 안에서만 본다.** 처음에는 파일 전체에서 찾았더니 `checkCode` **손의
+//   속**(113줄 — 다른 함수다)을 집어 「번호가 먼저」로 **거짓 통과**했다. 과녁은
+//   `router.post('/register')` 안에서 **그 손을 부르는 자리**다
+const auth = fs.readFileSync(AUTH, 'utf8').split(/\r?\n/);
+const 가입시작 = auth.findIndex((l) => /router\.post\(\s*'\/register'/.test(l));
+let 가입끝 = auth.length;
+for (let i = 가입시작 + 1; i < auth.length; i += 1) {
+  if (/^router\.(get|post|put|patch|delete)\(/.test(auth[i])) { 가입끝 = i; break; }
+}
+ok('가입 길의 범위를 잡았다', 가입시작 >= 0 && 가입끝 > 가입시작, true);
+console.log('       `/register` ' + (가입시작 + 1) + '~' + 가입끝 + '줄');
+let 번호줄 = -1; let 해시줄 = -1;
+for (let i = 가입시작; i < 가입끝; i += 1) {
+  const l = auth[i];
+  if (/^\s*(\/\/|\*)/.test(l)) continue;                      // 주석은 안 센다
+  if (번호줄 < 0 && /\bcheckCode\s*\(/.test(l)) 번호줄 = i;    // **그 손을 부르는** 자리
+  if (해시줄 < 0 && /bcrypt\.hash\(password/.test(l)) 해시줄 = i;
+}
+if (되돌려 && 번호줄 >= 0 && 해시줄 >= 0) { const t = 번호줄; 번호줄 = 해시줄 + 1; 해시줄 = t; }
+ok('가입 길에서 번호 보는 자리를 찾았다', 번호줄 >= 0, true);
+ok('가입 길에서 해시 만드는 자리를 찾았다', 해시줄 >= 0, true);
+ok('★ 번호를 **해시보다 먼저** 본다', 번호줄 >= 0 && 해시줄 >= 0 && 번호줄 < 해시줄, true);
+if (번호줄 >= 0 && 해시줄 >= 0) console.log('       번호 ' + (번호줄 + 1) + '줄 · 해시 ' + (해시줄 + 1) + '줄');
+
+// ── ④ 소셜 무작위 비번 해시가 계정 만들 때만인가 ──────────────────────────
+console.log('\n── ④ 소셜 무작위 비번 해시 ──');
+const oauth = fs.readFileSync(OAUTH, 'utf8').split(/\r?\n/);
+const 소셜해시 = oauth.findIndex((l) => /bcrypt\.hash\(require\('crypto'\)/.test(l));
+ok('소셜 무작위 비번 해시 자리를 찾았다', 소셜해시 >= 0, true);
+// 그 위 세 줄 안에 `if (!user)` 가 있어야 한다 — **계정을 만들 때만** 지나는 자리다
+const 위세줄 = oauth.slice(Math.max(0, 소셜해시 - 3), 소셜해시).join('\n');
+ok('★ **계정을 만들 때만** 지난다 (`if (!user)` 안이다)', /if\s*\(!user\)/.test(위세줄), true);
+
+// ── ⑤ 한 자리에서만 오는가 ────────────────────────────────────────────────
+console.log('\n── ⑤ 바퀴 수가 한 자리에서만 오는가 ──');
+const 박힌곳 = [];
+const 훑 = (d) => {
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) { if (e.name !== 'node_modules') 훑(p); continue; }
+    if (!/\.js$/.test(e.name)) continue;
+    if (p === SEC) continue;                                  // 적는 자리 자신
+    const 글 = fs.readFileSync(p, 'utf8');
+    // `bcrypt.hash(무엇, 숫자)` 처럼 **수를 손으로 적은** 자리를 찾는다
+    if (/bcrypt\.hash\([^)]*,\s*\d+\s*\)/.test(글)) 박힌곳.push(path.relative(ROOT, p).replace(/\\/g, '/'));
+  }
+};
+훑(path.join(ROOT, 'backend', 'src'));
+ok('★ 바퀴 수를 손으로 적은 자리가 없다', 박힌곳, []);
+
+console.log(bad === 0 ? '\n모두 통과' : `\n${bad}건 FAIL`);
+process.exit(bad === 0 ? 0 : 1);
