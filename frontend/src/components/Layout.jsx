@@ -519,7 +519,7 @@ export default function Layout() {
 
   const Avatar = ({ size, fontSize }) => (
     profilePhoto ? (
-      <img src={profilePhoto} alt="프로필" style={{
+      <img src={profilePhoto} alt="프로필" decoding="async" style={{
         // **동그라미는 줄어들면 안 된다** — flex 자식의 `flex-shrink` 기본값이 1 이라
         // 자리가 빠듯하면 폭만 눌려 `border-radius: 50%` 가 **달걀**이 된다
         // (2026-11-17 · 맵시). 높이는 그대로니 눌린 것이 바로 눈에 보인다
@@ -838,6 +838,7 @@ export default function Layout() {
           <img
             src={zoomImg}
             alt="확대"
+            decoding="async"
             style={{
               maxWidth: '90vw',
               maxHeight: '85vh',

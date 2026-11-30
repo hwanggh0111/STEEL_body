@@ -445,5 +445,52 @@ console.log('\n── 늦게 온 답이 새 사진을 덮지 않는가 ──');
   ok('  순번을 견주는 자리가 둘이다 (성공 · 실패)', 견줌, 2);
 }
 
+// ── **사진을 그리는 실에서 푸는가** ── (2026-11-30 · 맵시)
+//
+// 이 집의 사진은 거의 다 `data:` 글자로 온다(서버가 base64 로 준다). `data:` 에는
+// `loading="lazy"` 가 할 일이 없다 — 이미 받아둔 것이다. 값이 드는 자리는 **풀어
+// 그리는 것**(decode)이고 그것은 기본값이 **그리는 실에서 같이** 돈다. 폰에서
+// 3:4 사진 둘을 그리면 그 동안 화면이 멈추고, 겹쳐 찍기에서는 **카메라 미리보기가
+// 끊긴다.** `decoding="async"` 한 마디면 다른 실로 옮긴다 — 꼴은 한 픽셀도 안 바뀐다.
+//
+// 자를 세우는 까닭: 사진을 그리는 자리는 **앞으로도 늘어난다**(홈페이지 사진 ·
+// 전후 사진 · 프로필 · 관리자 목록 · 겹쳐 찍기). 한 자리만 빠뜨리면 그 화면만
+// 느려지는데, **느려지는 것은 눈에 안 띈다**(`route-chunks` 머리글의 그 말).
+console.log('\n── 사진을 그리는 실에서 푸는가 (`decoding="async"`) ──');
+{
+  const 난것 = [];
+  let 셈 = 0;
+  const 훑기 = (dir) => {
+    for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, f.name);
+      if (f.isDirectory()) { 훑기(full); continue; }
+      if (!/[.]jsx$/.test(f.name)) continue;
+      const 글 = fs.readFileSync(full, 'utf8');
+      const 이름 = path.relative(SRC, full).split(path.sep).join('/');
+      for (const m of 글.matchAll(/<img\b/g)) {
+        // 여는 태그 하나 — `>` 를 글자로 찾으면 중괄호 식에서 끊긴다
+        let q = null, 깊이 = 0, 끝 = -1;
+        for (let i = m.index; i < 글.length; i++) {
+          const c = 글[i];
+          if (q) { if (c === q) q = null; continue; }
+          if (c === "'" || c === '"' || c === '`') { q = c; continue; }
+          if (c === '{') { 깊이 += 1; continue; }
+          if (c === '}') { 깊이 -= 1; continue; }
+          if (깊이 === 0 && c === '>') { 끝 = i; break; }
+        }
+        if (끝 < 0) continue;
+        셈 += 1;
+        const 태그 = 글.slice(m.index, 끝 + 1);
+        if (/decoding=/.test(태그)) continue;
+        난것.push(이름 + ':' + 글.slice(0, m.index).split('\n').length);
+      }
+    }
+  };
+  훑기(SRC);
+  ok('사진을 그리는 자리를 실제로 세었다 (셈 0 은 통과가 아니다)', 셈 > 0, true);
+  ok('  `decoding` 이 빠진 자리', 난것, []);
+  console.log('     사진 자리 ' + 셈 + '곳 — 걸리면 `decoding="async"` 한 마디를 더한다');
+}
+
 console.log('\n' + (bad ? bad + '건 실패' : '모두 통과'));
 process.exit(bad ? 1 : 0);

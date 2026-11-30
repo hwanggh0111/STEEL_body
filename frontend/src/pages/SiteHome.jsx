@@ -329,6 +329,7 @@ export default function SiteHome() {
                       src={p.data}
                       alt={p.caption || ''}
                       loading="lazy"
+                      decoding="async"
                       style={{
                         width: 168, height: 168, objectFit: 'cover', display: 'block',
                         borderRadius: 'var(--radius)', border: '1px solid var(--border)',
@@ -692,6 +693,7 @@ export default function SiteHome() {
             <img
               src={shot.data}
               alt={shot.caption || ''}
+              decoding="async"
               style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', borderRadius: 'var(--radius)' }}
             />
             {shot.caption && (

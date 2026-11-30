@@ -152,6 +152,9 @@ export default function OverlayCamera({ reference, label, onShot, onClose }) {
               src={reference}
               alt=""
               aria-hidden="true"
+              /* 카메라가 돌아가는 **그 위**다 — 여기서 그리는 실이 멈추면
+                 미리보기가 끊겨 보인다 (2026-11-30 · 맵시) */
+              decoding="async"
               style={{
                 position: 'absolute', inset: 0, width: '100%', height: '100%',
                 objectFit: 'cover', opacity, pointerEvents: 'none',

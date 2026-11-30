@@ -222,6 +222,9 @@ function PhotoUpload({ label, photoKey, photos, takenAt, applyPhotos, setPhotoAt
           <img
             src={photo}
             alt={label}
+            /* 3:4 사진 **둘**이 나란히 선다 — 풀어 그리는 것을 다른 실로 옮긴다
+               (2026-11-30 · 맵시) */
+            decoding="async"
             style={{
               width: '100%', aspectRatio: '3/4', objectFit: 'cover',
               borderRadius: 'var(--radius)',

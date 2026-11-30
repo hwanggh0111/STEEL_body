@@ -190,6 +190,7 @@ export default function SitePhotoAdmin() {
             <img
               src={p.data}
               alt={p.caption || '홈페이지 사진'}
+              decoding="async"
               style={{
                 width: 92, height: 92, objectFit: 'cover', flexShrink: 0,
                 borderRadius: 'var(--radius)', border: '1px solid var(--border)',
