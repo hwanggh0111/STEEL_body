@@ -1,6 +1,6 @@
 {
   "note": "뽑아 적은 파일이다. 손으로 고치지 않는다 — notices.json 에서 고치고 `npm run feed`. 본문(detail)은 public/feed-detail.json 에 따로 있고 화면이 펼칠 때 받는다.",
-  "detailVersion": "7fc59f049d",
+  "detailVersion": "9203d8cd57",
   "items": [
     {
       "key": "n-2026-10-26-c",
@@ -499,6 +499,13 @@
       "text": "이 목록은 이제 자동으로 채워집니다",
       "notice": true,
       "has": true
+    },
+    {
+      "key": "5914ade",
+      "date": "2026-11-30",
+      "text": "막힌 계정이 소셜로 들어오면 열쇠를 받았다 — 가림을 열쇠 찍는 자리로 모은다 (벼림 · 정석 넘김의 나머지)",
+      "label": "고침",
+      "scope": "보안"
     },
     {
       "key": "000f875",
@@ -1128,13 +1135,6 @@
       "text": "90e6ebd 에 섞여 들어간 맵시의 미커밋 두 덩어리를 뺀다",
       "label": "고침",
       "scope": "커밋",
-      "has": true
-    },
-    {
-      "key": "90e6ebd",
-      "date": "2026-11-23",
-      "text": "전수 리뷰로 찾은 버그 스물을 고친다 — 기록 중복 · 앞 사람 기록 · 저장 실패 · 보안 구멍",
-      "label": "고침",
       "has": true
     }
   ]
