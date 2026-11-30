@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "src/index.js",
   "scripts": {
-    "start": "node --max-old-space-size=256 --optimize-for-size src/index.js",
+    "start": "node --max-old-space-size=320 --optimize-for-size src/index.js",
     "dev": "nodemon src/index.js",
     "check": "node ../scripts/run-checks.cjs",
     "angle": "node scripts/check-angle.cjs",
@@ -84,6 +84,7 @@
     "tokenblock": "node scripts/check-tokenblock.cjs",
     "ownrow": "node scripts/check-ownrow.cjs",
     "csrfskip": "node scripts/check-csrfskip.cjs",
+    "heapcap": "node scripts/check-heapcap.cjs",
     "lockpair": "node scripts/check-lockpair.cjs",
     "pwkick": "node scripts/check-pwkick.cjs",
     "hygiene": "node scripts/check-hygiene.cjs",
