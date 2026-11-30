@@ -2168,6 +2168,22 @@ const db = {
   // `blackiron.json` 이 반쪽씩 섞인다. 부른 쪽은 이미 `save()` 했으므로 `_dirty` 가
   // 서 있고, 도는 쓰기가 끝나면 `_flush` 의 `finally` 가 그것을 이어서 쓴다
   flushNow() { _flushNowSafe(); },
+
+  /**
+   * **갈래 하나의 줄 수** (2026-11-30 · 정석).
+   *
+   * 판이 배포판이 들 수 있는 크기인지 보는 데 쓴다(`utils/dbCeiling`). 배열 길이라
+   * **공짜다** — 판 크기를 바이트로 재려면 판 전체를 글자로 만들어야 하고,
+   * **그것이 바로 우리가 걱정하는 그 비용**이다. 그래서 줄 수로 센다.
+   *
+   * 모르는 갈래에는 `null` 을 준다 — 0 을 주면 보는 쪽이 「비었다」로 읽는다.
+   * 11/30 에 재서 나온 선: 30만 줄에서 RSS 370MB, **50만 줄에서는 뜨지도 못했다.**
+   */
+  rowCount(kind) {
+    const data = load();
+    const v = data[kind];
+    return Array.isArray(v) ? v.length : null;
+  },
   /**
    * 사진도 지금 쓴다.
    *

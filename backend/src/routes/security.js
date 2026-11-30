@@ -198,9 +198,24 @@ router.get('/dashboard', adminAuth, (req, res) => {
   // 보냈는데 화면은 jwt.expiry · helmet.enabled · cors.origins 를 읽었다. 그래서 대시보드가
   // JWT 만료를 빈칸으로, Helmet 을 '비활성화 · 위험' 으로 (실제로는 켜져 있는데) 보여줬다.
   // 숫자도 손으로 적어둔 값이라 실제와 달랐다 — 이제 config/security.js 를 읽는다.
+  // ── ★ **판이 들 수 있는 크기인가** ── (2026-11-30 · 정석)
+  //
+  // 뜰 때 한 번 말하는 그 눈금을 **화면에서도** 볼 수 있게 올린다(`utils/dbCeiling`).
+  // 줄 수로만 센다 — 바이트로 재려면 판 전체를 글자로 만들어야 하고 **그것이 바로
+  // 우리가 걱정하는 그 비용**이다(대시보드를 열 때마다 그 짓을 하면 자가 병이 된다).
+  // 재서 나온 선: 30만 줄 RSS 370MB · **50만 줄에서는 뜨지 못했다**
+  let 판 = null;
+  try {
+    const 바닥 = require('../utils/dbCeiling');
+    판 = { ...바닥.재기(db), 상한과벽: 바닥.상한과벽(users.length) };
+  } catch (err) {
+    판 = { 등급: '모름', 말: '판 크기를 재지 못했습니다: ' + err.message };
+  }
+
   res.json({
     totalUsers: users.length,
     todaySignups,
+    판,
     jwt: {
       expiry: JWT.accessExpiry,
       refreshExpiry: JWT.refreshExpiry,

@@ -30,6 +30,7 @@
     "photoram": "node scripts/check-photoram.cjs",
     "seclogdisk": "node scripts/check-seclogdisk.cjs",
     "loginblock": "node scripts/check-loginblock.cjs",
+    "ceiling": "node scripts/check-dbceiling.cjs",
     "apis": "node scripts/check-odd-api.cjs && node scripts/check-shield.cjs && node scripts/check-cardio-api.cjs && node scripts/check-admin-api.cjs && node scripts/check-routinerow.cjs && node scripts/check-loginblock.cjs",
     "boot": "node scripts/boot.cjs",
     "probe": "node scripts/probe.cjs",
