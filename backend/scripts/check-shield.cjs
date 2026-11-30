@@ -169,17 +169,13 @@ async function register({ email, password, nickname, username, ip }) {
   });
 }
 
-/** 아무도 안 쓰는 포트를 찾는다. 응답이 오면 남의 서버다 — 그 자리는 안 쓴다 */
-async function pickPort() {
-  for (let p = 4599; p <= 4620; p += 1) {
-    try {
-      await fetch(`http://127.0.0.1:${p}/api/health`, { signal: AbortSignal.timeout(400) });
-    } catch {
-      return p;   // 아무도 안 받는다 = 빈 자리
-    }
-  }
-  return 0;
-}
+/** 아무도 안 쓰는 포트를 찾는다 — **묶어 봐서** 고른다(아래 머리글의 그 까닭) */
+// ★ **빈 포트는 묶어 봐서 고른다** — 한 자리에서 온다 (2026-11-30 · 벼림)
+//   여태 `/api/health` 가 안 답하면 빈 것으로 봤다. 그러면 **우리 앱이 아닌 것이
+//   쓰는 포트**를 빈 줄 알고 집어 `EADDRINUSE` 를 받는다 — 정석이 11/30 에 5040 에서
+//   그 거짓 FAIL 을 봤다. 손이 여러 곳에 복붙돼 있어서 `scripts/_pickport.cjs` 로 모았다
+const { 묶어고르기 } = require('./_pickport.cjs');
+const pickPort = () => 묶어고르기(4599, 4620);
 
 (async () => {
   PORT = await pickPort();

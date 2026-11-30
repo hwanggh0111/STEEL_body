@@ -86,12 +86,12 @@ function stopServer() {
   child = null;
   return done;
 }
-async function pickPort() {
-  for (let p = 4762; p <= 4780; p += 1) {
-    try { await fetch(`http://127.0.0.1:${p}/api/health`, { signal: AbortSignal.timeout(400) }); } catch { return p; }
-  }
-  return 0;
-}
+// ★ **빈 포트는 묶어 봐서 고른다** — 한 자리에서 온다 (2026-11-30 · 벼림)
+//   여태 `/api/health` 가 안 답하면 빈 것으로 봤다. 그러면 **우리 앱이 아닌 것이
+//   쓰는 포트**를 빈 줄 알고 집어 `EADDRINUSE` 를 받는다 — 정석이 11/30 에 5040 에서
+//   그 거짓 FAIL 을 봤다. 손이 다섯 곳에 복붙돼 있어서 `scripts/_pickport.cjs` 로 모았다
+const { 묶어고르기 } = require('./_pickport.cjs');
+const pickPort = () => 묶어고르기(4762, 4780);
 
 /** 받아서 **상태코드와 받은 것의 종류**를 본다. 몸통은 안 읽는다(큰 조각도 있다) */
 async function head(url) {
