@@ -280,7 +280,11 @@ export default function RestBar({ bottom = 'var(--tabbar-h, 60px)' }) {
 
       {!finished && (
         <>
-          <button className="btn-secondary" style={{ flexShrink: 0, padding: '6px 10px' }} onClick={() => add(30)}>+30</button>
+          {/* 글자는 **「+30」 두 자**다(띠가 좁아 단위를 뺐다). 그러면 화면 읽기로는
+              「플러스 삼십」만 들려 **무엇이 30인지** 알 길이 없다 — 쉬는 띠에는
+              초·세트·무게가 다 있다. 보이는 꼴은 그대로 두고 **이름만 붙인다**
+              (2026-11-30 · 맵시) */}
+          <button className="btn-secondary" aria-label="30초 더" style={{ flexShrink: 0, padding: '6px 10px' }} onClick={() => add(30)}>+30</button>
           <button className="btn-secondary" style={{ flexShrink: 0, padding: '6px 10px' }} onClick={paused ? resume : pause}>
             {paused ? '이어서' : '멈춤'}
           </button>

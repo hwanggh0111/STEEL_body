@@ -103,19 +103,38 @@ console.log('     ↑ 걸리면 `aria-pressed={골랐나}` 한 줄을 단다 —
 // 과녁: 눌리는 칸(`onClick`)이 **삼항으로 `var(--accent…)`** 를 칠하는데
 // `aria-pressed`(또는 -selected · -checked · -current · -expanded)가 없는 것.
 //
-// 비킨 자리는 **까닭을 여기 적는다**(아래 `비킴`). 금색이 「고른 것」이 아닌 자리가
-// 있다 — 도는 중(새로고침) · 끌어다 놓는 중 · 준비됐다(찍기) · ★/☆ **글자로도**
-// 다른 별점 · 글로도 말하는 줄(「새 답변이 왔습니다」).
+// ── 그물을 한 번 더 넓혔다 ── (2026-11-30 저녁 · 맵시)
+//
+// 처음 쓴 과녁은 `\?[^:]*var\(--accent` 였다 — **삼항 바로 뒤에** 금색이 올 때만
+// 걸린다. 그런데 이 집에는 꼴을 **펼쳐 얹는** 손이 또 있다 —
+//
+//   style={{ …, ...(on ? { background: 'var(--accent)' } : null) }}
+//
+// 여기서는 `?` 와 `var(--accent)` 사이에 **`background:` 의 콜론**이 끼어 `[^:]*`
+// 가 끊긴다. 그 구멍에 **해 고르기(`YearWall`) · 요일 프리셋(`RemindersPage`) ·
+// 오늘/어제(`TrainPage`) 셋**이 들어 있었다. 「0건은 통과가 아니다」의 그 꼴이다 —
+// **자가 0 을 냈는데 자리가 있었다.** 이제 `[\s\S]*` 로 태그 안 어디든 본다.
+//
+// 비킨 자리는 **까닭과 셈을 여기 적는다**(아래 `비킴`). 금색이 「고른 것」이 아닌
+// 자리가 있다 — 도는 중(새로고침) · 위로 올리는 단추 · 끌어다 놓는 중 · 준비됐다
+// (찍기) · 확인 단추의 제 색 · ★/☆ **글자로도** 다른 별점 · 글로도 말하는 줄.
+//
+// **셈을 같이 적는 까닭**: 비킴을 파일 이름으로만 두면 그 파일에 **새로** 생긴
+// 자리까지 같이 눈을 감는다(`AdminPage` 는 비킬 것 하나 · 과녁 하나가 같이 있다).
+// 센 것보다 많으면 FAIL 한다 — 비켜준 자리가 **늘면** 그것이 새 자리다.
 const 비킴 = {
-  'src/components/Layout.jsx': '도는 중을 금색으로 — 고른 것이 아니다 (`disabled` 로 들린다)',
-  'src/components/OverlayCamera.jsx': '찍을 준비가 됐나 — 고른 것이 아니다 (`disabled` 로 들린다)',
-  'src/pages/ComparePage.jsx': '사진을 끌어다 놓는 중 — 고른 것이 아니다',
-  'src/pages/support/Satisfaction.jsx': '별점은 ★/☆ **글자로도** 다르다 · `aria-label` 이 있다',
-  'src/pages/support/SupportPage.jsx': '「새 답변이 왔습니다」를 **글로도** 말한다',
+  'src/components/Layout.jsx': { 수: 2, 까닭: '도는 중(새로고침) · 위로 올리는 단추 — 고른 것이 아니다' },
+  'src/components/ConfirmModal.jsx': { 수: 1, 까닭: '확인 단추가 제 색을 입은 것 — 고를 것이 없다' },
+  'src/components/OverlayCamera.jsx': { 수: 1, 까닭: '찍을 준비가 됐나 — 고른 것이 아니다 (`disabled` 로 들린다)' },
+  'src/pages/AdminPage.jsx': { 수: 1, 까닭: '손볼 것이 있나 — 수와 이름을 **글로도** 말한다' },
+  'src/pages/ComparePage.jsx': { 수: 1, 까닭: '사진을 끌어다 놓는 중 — 고른 것이 아니다' },
+  'src/pages/support/Satisfaction.jsx': { 수: 1, 까닭: '별점은 ★/☆ **글자로도** 다르다 · `aria-label` 이 있다' },
+  'src/pages/support/SupportPage.jsx': { 수: 1, 까닭: '「새 답변이 왔습니다」를 **글로도** 말한다' },
 };
 
 const 꼴난것 = [];
 const 꼴비킨것 = [];
+const 비킨셈 = {};
 const 꼴훑기 = (dir) => {
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, f.name);
@@ -127,11 +146,17 @@ const 꼴훑기 = (dir) => {
       const 태그 = 태그읽기(글, m.index);
       if (!태그) continue;
       if (!/onClick=/.test(태그)) continue;
-      // 삼항으로 금색을 칠하는가
-      if (!/\?[^:]*var\(--accent/.test(태그)) continue;
+      // 삼항으로 금색을 칠하는가 — **태그 안 어디든** 본다 (머리글: 11/30 저녁)
+      if (!/\?[\s\S]*var\(--accent/.test(태그)) continue;
       if (/aria-pressed|aria-selected|aria-checked|aria-current|aria-expanded/.test(태그)) continue;
       const 자리 = 이름 + ':' + 글.slice(0, m.index).split('\n').length;
-      if (비킴[이름]) { 꼴비킨것.push(자리 + ' ← ' + 비킴[이름]); continue; }
+      if (비킴[이름]) {
+        비킨셈[이름] = (비킨셈[이름] || 0) + 1;
+        // **적어둔 셈까지만** 비켜준다 — 그 파일에 새로 생긴 자리는 걸려야 한다
+        if (비킨셈[이름] <= 비킴[이름].수) { 꼴비킨것.push(자리 + ' ← ' + 비킴[이름].까닭); continue; }
+        꼴난것.push(자리 + ' (비킴에 적어둔 ' + 비킴[이름].수 + '곳보다 많다 — 새 자리다)');
+        continue;
+      }
       꼴난것.push(자리);
     }
   }

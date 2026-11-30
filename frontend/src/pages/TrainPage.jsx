@@ -2042,6 +2042,7 @@ export default function TrainPage() {
                     <button
                       key={d}
                       className="btn-secondary"
+                      aria-pressed={date === d}
                       onClick={() => { datePicked.current = true; setDate(d); }}
                       style={{
                         width: 'auto', padding: '6px 13px', fontSize: 12,

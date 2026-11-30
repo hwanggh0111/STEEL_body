@@ -604,6 +604,7 @@ export default function RemindersPage() {
               <button
                 key={p.label}
                 className="btn-secondary"
+                aria-pressed={on}
                 disabled={busy || off}
                 onClick={() => patch({ days: p.days })}
                 style={{

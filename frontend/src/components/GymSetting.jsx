@@ -35,6 +35,10 @@ function Chips({ options, value, onPick, allowFree, label }) {
             type="button"
             // **누른 것을 다시 누르면 꺼진다** — 그 칸이 없는 기구가 있다
             aria-pressed={on}
+            /* 숫자 칩(`1`~`6`)은 글자가 한 자다 — 「사」만 들리면 **무엇의 4**인지
+               모른다(자리 수 · 등판 각도 · 그립이 다 숫자다). 묶음 이름을 앞에
+               붙인다 (2026-11-30 · 맵시) */
+            aria-label={label ? `${label} ${o}` : undefined}
             onClick={() => pick(on ? '' : o)}
             style={{
               minWidth: 44, minHeight: 40, padding: '0 12px',

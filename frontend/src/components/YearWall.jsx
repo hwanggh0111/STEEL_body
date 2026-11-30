@@ -118,6 +118,7 @@ export default function YearWall({ onPickMonth }) {
             {years.map((y) => (
               <button
                 key={y}
+                aria-pressed={y === shown}
                 onClick={() => setYear(y)}
                 className="btn-secondary"
                 style={{

@@ -113,6 +113,9 @@ function GoalForm({ goal, latest, onSave, onCancel, saving }) {
               type="button"
               // 누른 것을 다시 누르면 꺼진다 — 주 횟수 목표를 안 쓰는 길이다
               aria-pressed={on}
+              /* 단추에 든 글자가 **숫자 한 자**다. 「3」만 들리면 무엇의 3인지 모른다 —
+                 머리의 「주 몇 번」은 `div` 라 이 단추에 묶여 있지 않다 (2026-11-30 · 맵시) */
+              aria-label={`주 ${n}번`}
               onClick={() => setWeekly(on ? null : n)}
               style={{
                 flex: '1 0 38px', padding: '9px 0', fontFamily: "'Bebas Neue', 'BI Sans KR', sans-serif",
