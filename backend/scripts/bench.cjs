@@ -16,6 +16,26 @@
 const fs = require('fs');
 const path = require('path');
 
+// ── ★ **라이브와 같은 조건으로 잰다** ── (2026-11-30 · 벼림)
+//
+//   이 자는 **짐작으로 고치지 않으려고** 만든 자리다. 그런데 **짐작보다 나쁜 수**를
+//   주고 있었다 — `db.js` 의 `INDENT()` 가 `NODE_ENV === 'production'` 이면 들여쓰기를
+//   안 넣는데(라이브), 여기서는 그 값을 안 세워서 **2칸을 넣은 판**을 재고 있었다.
+//   사람 20명 5년치에서 잰 차이:
+//
+//     파일 크기   123.16 MB → **81.84 MB**      (1.5배)
+//     멈추는 시간  480.9 ms → **431.5 ms**
+//     힙 쓰는 중   320.4 MB → **237.7 MB**
+//     rss        435.6 MB → **353.5 MB**
+//
+//   **그 수로 선 판단이 둘 있다.** ⑴ 저장 간격(`db.js` 의 `saveDelay`)을 11/25 에
+//   「20명에서 575ms」로 정했고 ⑵ 「운동 줄 30만 줄 한계」도 그 수로 적었다.
+//   재는 자가 라이브를 안 베끼면 **그 자를 믿고 선 수가 전부 조금씩 틀린다.**
+//
+//   그래서 라이브 쪽을 **기본으로** 둔다. 개발 조건으로 보고 싶으면
+//   `NODE_ENV=development npm run bench` — 밖에서 준 값은 그대로 쓴다.
+process.env.NODE_ENV = process.env.NODE_ENV || 'production';
+
 const TMP = path.join(__dirname, '.bench.json');
 process.env.DB_FILE = TMP;
 for (const f of [TMP, TMP.replace(/\.json$/, '.photos.json')]) {
@@ -42,6 +62,11 @@ const ms = (fn, times = 1) => {
 const say = (label, value, unit = 'ms') =>
   console.log('  ' + label.padEnd(46, ' ') + String(typeof value === 'number' ? value.toFixed(3) : value).padStart(10) + ' ' + unit);
 
+// **어느 조건으로 쟀는지 먼저 말한다** — 안 적으면 다음 사람이 또 모른다 (11/30)
+console.log(`── 조건: NODE_ENV=${process.env.NODE_ENV}`
+  + (process.env.NODE_ENV === 'production' ? ' (라이브와 같다 — 들여쓰기 없음)' : ' ★ 라이브와 다르다')
+  + ` · 힙 뚜껑 ${Math.round(require('v8').getHeapStatistics().heap_size_limit / 1048576)}MB`
+  + ' (서버는 256 으로 뜬다) ──');
 console.log(`── 만든다 (사람 ${PEOPLE}명 · ${YEARS}년치 · 하루 ${PER_DAY}줄) ──`);
 const made = ms(() => {
   for (let p = 1; p <= PEOPLE; p++) {
