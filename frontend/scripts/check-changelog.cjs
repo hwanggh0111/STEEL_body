@@ -98,7 +98,37 @@ try {
 } catch { /* 아래 ok 가 잡는다 */ }
 ok('공지에서 거르는 **자리**도 생성기에서 읽었다', 밖자리.length > 0, true);
 if (밖자리.length) console.log('       ' + 밖자리.map((r) => r[1]).join(' '));
-const 밖인가 = (f) => 밖자리.some(([op, v]) => (op === 'startsWith' ? f.startsWith(v) : f === v));
+
+// ── **자(`check-*`)를 거르는 꼴도 생성기에서 읽는다** ── (2026-11-30 · 벼림)
+//
+// 11/30 에 생성기가 `자인가` 를 하나 더 들였다 — `scripts/check-*` 만 거르고
+// **`gen-*` 는 남기는** 선이다(자만 고친 커밋이 공지함에 오르던 것). 그것이
+// `startsWith('…')` 가 아니라 **정규식**이라 위의 읽기가 못 봤고, 그러면 아래
+// 「고친 커밋이 전부 공지에 있다」가 **그 커밋을 빠졌다고 울었다.** 여기 또
+// 적지 않는다 — 생성기의 그 정규식을 **그대로 읽어** 쓴다.
+let 자꼴 = null;
+try {
+  const gen = fs.readFileSync(path.join(ROOT, 'scripts', 'gen-changelog.mjs'), 'utf8');
+  const m = /const\s+자인가\s*=\s*\(f\)\s*=>\s*(\/.*?\/)\.test\(f\)/.exec(gen);
+  if (m) 자꼴 = new RegExp(m[1].slice(1, -1));
+} catch { /* 아래 ok 가 잡는다 */ }
+ok('자(`check-*`)를 거르는 꼴도 생성기에서 읽었다', !!자꼴, true);
+if (자꼴) console.log('       ' + String(자꼴));
+
+const 밖인가 = (f) => 밖자리.some(([op, v]) => (op === 'startsWith' ? f.startsWith(v) : f === v))
+  || (자꼴 ? 자꼴.test(f) : false);
+
+// ★ **자만 고친 커밋은 공지에 안 오르고, 생성기를 고친 커밋은 오른다.**
+//   위 11/17 주석이 겪은 사고(생성기 고침 셋이 조용히 사라졌다)를 다시 내지 않으려면
+//   이 둘이 **함께** 서 있어야 한다 — 하나만 세우면 다음 사람이 넓게 되돌린다
+ok('★ 자만 고친 커밋은 공지에서 거른다', [
+  밖인가('backend/scripts/check-triage.cjs'),
+  밖인가('frontend/scripts/check-aria.cjs'),
+], [true, true]);
+ok('★ 생성기(`gen-*`)를 고친 커밋은 **거르지 않는다**', [
+  밖인가('frontend/scripts/gen-changelog.mjs'),
+  밖인가('frontend/scripts/gen-feed.mjs'),
+], [false, false]);
 // 파일 목록이 비면(병합 커밋) **거르지 않는다** — 생성기와 같은 선이다
 const 화면밖커밋 = (hash) => {
   if (!밖자리.length) return false;
@@ -331,6 +361,37 @@ if (이력 === null || 이력 === 'shallow') {
       return git(['show', '--name-only', '--pretty=format:', h]).trim().length === 0;
     } catch { return false; }
   });
+  // ── ★ **공지에 오른 커밋은 사람이 열 수 있는 것을 바꿨는가** ── (2026-11-30 · 벼림)
+  //
+  //   위 줄은 「파일을 바꿨나」만 본다. 그런데 **자(`check-*`)만 바꾼 커밋**은 파일을
+  //   바꿨으니 그 줄을 통과하면서 공지함에 오른다 — 11/30 에 내 `a969031`
+  //   (「자가 진짜 오류 보고서를 가짜로 덮고 있었다」)이 그렇게 떴다. 앱을 쓰는
+  //   사람에게 그 줄은 아무 뜻이 없다.
+  //
+  //   거름을 **생성기에서 읽어 견주는** 것(위 `밖인가`)으로는 이 뿌리를 못 겨눈다 —
+  //   생성기에서 거름 한 줄을 떼면 자도 같이 떼어져 **둘이 함께 거짓이 된다.**
+  //   그래서 여기서는 **지어진 공지함 산출물**을 본다: 올라온 해시마다 파일을 긁어,
+  //   **전부 사람 화면 밖이면 운다.** 생성기를 되돌리면 이 줄이 FAIL 로 울린다.
+  const 사람밖만 = [...담긴것].filter((h) => {
+    if (!창안.has(h)) return false;
+    let files = [];
+    try {
+      files = git(['show', '--name-only', '--pretty=format:', h])
+        .split('\n').map((f) => f.trim()).filter(Boolean);
+    } catch { return false; }
+    return files.length > 0 && files.every(밖인가);   // 빈 커밋은 위 줄이 본다
+  });
+  ok('★ 공지에 오른 커밋은 **사람이 열 수 있는 것**을 바꿨다', 사람밖만, []);
+  if (사람밖만.length) {
+    console.log('       사람 화면 밖만 바꾼 커밋이 공지에 올라 있다:');
+    사람밖만.forEach((h) => {
+      const r = 줄.find((x) => x.hash === h);
+      console.log('         ' + h + '  ' + (r ? r.subject.slice(0, 64) : ''));
+    });
+    console.log('       → 생성기(`gen-changelog.mjs`)의 `사용자화면밖` · `자인가` 를 보고,');
+    console.log('         그 자리가 **배포에 끼는지**로 가른 뒤 공지를 다시 뽑으세요.');
+  }
+
   ok('공지에 오른 커밋은 **파일을 바꿨다** (빈 커밋이 아니다)', 빈것, []);
   if (빈것.length) {
     console.log('       빈 커밋이 공지에 올라 있다:');
