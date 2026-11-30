@@ -41,6 +41,7 @@ const SKIP = {
   'check-routinerow.cjs': '**진짜 서버를 띄운다** · 포트를 쓴다 — 따로 돌린다 (`npm run routinerow`)',
   'check-loginblock.cjs': '**진짜 서버를 띄운다** — 포트를 쓰므로 따로 돌린다 (`npm run loginblock`)',
   'check-socialblock.cjs': '**진짜 서버를 띄운다** · 제공자를 가짜로 끼운다 — 따로 돌린다 (`npm run socialblock`)',
+  'check-csrfhttp.cjs': '**진짜 서버를 띄운다** — 포트를 쓰므로 따로 돌린다 (`npm run csrfhttp`)',
 };
 
 // ── ★ **여기 적힌 것을 아무도 안 돌리면 자가 아니다** ── (2026-11-30 · 정석)
@@ -50,7 +51,7 @@ const SKIP = {
 // 살아남은 까닭이 그것이다 — 건너뛴 자는 **누군가 기억해서 손으로 돌려야** 한다.
 // 그래서 **한 줄로 다 돌리는 길**을 둔다: `npm run apis` (backend/package.json).
 // 포트를 쓰므로 묶음에 넣지는 않는다 — 창 셋이 한 트리를 쓴다.
-const 따로도는것 = Object.keys(SKIP).filter((f) => /api|shield|routinerow|block/.test(f));
+const 따로도는것 = Object.keys(SKIP).filter((f) => /api|shield|routinerow|block|csrfhttp/.test(f));
 
 const files = fs.existsSync(DIR)
   ? fs.readdirSync(DIR).filter((f) => /^check-.*\.cjs$/.test(f)).sort()
