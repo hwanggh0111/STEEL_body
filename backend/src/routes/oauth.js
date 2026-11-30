@@ -245,7 +245,22 @@ async function finishSocial(res, frontendUrl, provider, got, to) {
       // **고유 번호도 넘긴다** (2026-11-26) — 메일이 아니라 이 번호로 계정을 잇는다.
       // 콜백들은 이미 그것을 모아 넘기고 있었고(`providerUserId`) 여기서 버려졌다
       { emailVerified: got.emailVerified, providerId: got.providerUserId });
-    setAuthCookies(res, info.user);
+    // ── ★ **막힌 사람은 여기서 돌려보낸다** ── (2026-11-30 · 벼림)
+    //
+    //   `issueTokens` 가 막힘을 보고 던진다(`utils/loginBlock`). 그냥 흘리면 부르는
+    //   콜백의 `catch` 가 「로그인 실패」로 뭉개서 **왜 못 들어오는지 안 말해준다** —
+    //   비밀번호로는 「차단된 계정이에요」를 듣는 그 사람이다. 까닭을 실어 보낸다.
+    try {
+      setAuthCookies(res, info.user);
+    } catch (err) {
+      if (!err || !err.loginBlock) throw err;
+      // 기록 손은 이 파일의 결대로 **쓸 때 든다**(위 `failCode` 와 같은 꼴)
+      try {
+        require('./security').addLog('login_blocked',
+          `${provider} 로그인 거절(${err.loginBlock.body.code}): u${info.user?.id}`);
+      } catch { /* 기록은 곁일이다 */ }
+      return res.redirect(`${frontendUrl}/login?error=${err.loginBlock.body.code}`);
+    }
     return res.redirect(successUrl(frontendUrl, info, to));
   }
   // 메일이 없다 — **계정을 만들지 않고** 묻는 걸음으로 보낸다
@@ -940,6 +955,19 @@ router.post('/email', async (req, res) => {
       created: info.created, restored: info.restored,
     });
   } catch (err) {
+    // ── ★ **막힘은 「계정을 만들지 못했어요」가 아니다** ── (2026-11-30 · 벼림)
+    //
+    //   `issueTokens` 가 막힌 사람에게 던진다(`utils/loginBlock`). 이 `catch` 가
+    //   그것을 400 으로 덮으면 **까닭이 사라지고 말까지 틀린다** — 계정은 이미 있다.
+    //   비밀번호 길이 주는 그 말을 **그대로** 준다(판정도 말도 한 손에서 온다).
+    if (err && err.loginBlock) {
+      try {
+        require('./security').addLog('login_blocked',
+          // **메일은 안 적는다** — 기록에 친 그대로 남기지 않는 그 선이다(11/26 안전 ⑥)
+          `${row.provider} 메일 확인 로그인 거절(${err.loginBlock.body.code})`);
+      } catch { /* 기록은 곁일이다 */ }
+      return res.status(err.loginBlock.status).json(err.loginBlock.body);
+    }
     if (process.env.NODE_ENV !== 'production') console.error('OAuth email error:', err.message);
     res.status(400).json({ error: '계정을 만들지 못했어요. 다시 시도해주세요' });
   }

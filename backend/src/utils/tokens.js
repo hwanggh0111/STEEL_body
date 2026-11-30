@@ -8,6 +8,7 @@ const jwt = () => (_jwt || (_jwt = require('jsonwebtoken')));
 const crypto = require('crypto');
 const db = require('../db');
 const { JWT } = require('../config/security');
+const { loginBlockOf } = require('./loginBlock');
 
 // 로그인이 끝났을 때 열쇠를 쥐여주는 곳.
 //
@@ -51,6 +52,22 @@ const CSRF_COOKIE_OPTS = { ...BASE, httpOnly: false, path: '/', maxAge: JWT.refr
  * 그걸 받아 헤더로 다닌다 — 안 주면 갱신이 끝없이 도는 고리에 갇힌다.
  */
 function issueTokens(res, user) {
+  // ── ★ **막힌 사람에게는 열쇠를 안 준다** ── (2026-11-30 · 벼림)
+  //
+  //   이 파일 머리글이 적어둔 그 까닭이 가림에서도 났다 — 11/30 에 정석이 비밀번호
+  //   길과 갱신 길에 막힘 가림을 넣었는데(`0c9b94a`), **소셜 두 길에는 없었다.**
+  //   막힌 사람이 구글로 들어오면 열쇠를 받고, 그 뒤 미들웨어의 403 만 만났다.
+  //
+  //   그래서 **열쇠를 찍는 이 한 자리**에서 본다(`utils/loginBlock`). 앞으로 들어오는
+  //   길이 하나 늘어도 그 길은 가림을 들고 태어난다. **던진다** — 조용히 열쇠 없이
+  //   지나가면 부르는 쪽이 「성공」으로 답해 버린다(막는 쪽으로 틀린다).
+  //   부르는 자리는 `err.loginBlock` 의 `{ status, body }` 로 알맞게 답하면 된다.
+  const 막힘 = loginBlockOf(user);
+  if (막힘) {
+    const err = new Error('login blocked: ' + 막힘.body.code);
+    err.loginBlock = 막힘;
+    throw err;
+  }
   const accessToken = jwt().sign(
     { userId: user.id, role: user.role || 'user' },
     process.env.JWT_SECRET,
