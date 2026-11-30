@@ -51,6 +51,13 @@ if (process.argv.includes('--되돌려')) {
 }
 process.on('exit', () => { for (const f of 치울것) { try { f(); } catch { /* 이미 됐다 */ } } });
 
+/** 가짜 보고서가 앉을 자리 — **진짜(`agents/buchongjae/last-report.json`) 가 아니다** */
+const 보고서자리 = path.join(os.tmpdir(), `check-triage-report-${process.pid}.json`);
+const 진짜보고서 = path.join(ROOT, 'agents', 'buchongjae', 'last-report.json');
+/** 자를 돌리기 **전** 의 진짜 보고서 — 끝에서 한 글자도 안 바뀌었는지 본다 */
+const 처음글 = (() => { try { return fs.readFileSync(진짜보고서, 'utf-8'); } catch { return null; } })();
+치울것.push(() => { try { fs.unlinkSync(보고서자리); } catch { /* 안 생겼다 */ } });
+
 /** 가짜 기록을 담은 DB 파일을 세우고 관리자를 돌려 **보고서(JSON)** 를 받는다 */
 function 돌려본다(줄들) {
   const DB = path.join(os.tmpdir(), `check-triage-${process.pid}-${Math.random().toString(36).slice(2)}.json`);
@@ -64,7 +71,10 @@ function 돌려본다(줄들) {
   try {
     const out = execFileSync(process.execPath, [TRIAGE, '--json'], {
       cwd: ROOT, encoding: 'utf-8',
-      env: Object.assign({}, process.env, { DB_FILE: DB, DATABASE_URL: '' }),
+      // **진짜 보고서 자리를 비켜 간다** (2026-11-30 · 벼림) — `--json` 이 제 자리를
+      // 안 덮게 고쳤지만, 자 쪽에도 자리를 따로 준다. 이 자는 가짜를 먹이는 자라
+      // 어느 쪽 한 겹이 풀려도 **사람이 받아 둔 보고서가 가짜로 덮이면 안 된다**
+      env: Object.assign({}, process.env, { DB_FILE: DB, DATABASE_URL: '', TRIAGE_REPORT: 보고서자리 }),
     });
     return JSON.parse(out);
   } finally {
@@ -108,9 +118,11 @@ const 자리 = 한건.건들[0].자리[0];
 ok('짧게 적힌 이름으로 파일을 찾아낸다', 자리.파일, 'backend/src/db.js');
 ok('  줄 수도 그대로', 자리.줄, 812);
 // 보고서 JSON 에는 자리와 자만 담고, 코드는 사람이 보는 화면에 찍는다 — 그쪽을 본다
+// 사람 길(`--json` 없이)로 부르는 자리다 — **보고서 자리를 비켜 주지 않으면 진짜
+// 보고서가 「0건」으로 덮인다.** 그것도 거짓이다 (2026-11-30 · 벼림)
 const 화면 = execFileSync(process.execPath, [TRIAGE], {
   cwd: ROOT, encoding: 'utf-8',
-  env: Object.assign({}, process.env, { DATABASE_URL: '' }),
+  env: Object.assign({}, process.env, { DATABASE_URL: '', TRIAGE_REPORT: 보고서자리 }),
 });
 ok('기록이 없으면 그렇게 말한다 (안 터진다)', /터진 기록이 없다/.test(화면), true);
 
@@ -126,7 +138,7 @@ const 화면2 = (() => {
   try {
     return execFileSync(process.execPath, [TRIAGE], {
       cwd: ROOT, encoding: 'utf-8',
-      env: Object.assign({}, process.env, { DB_FILE: DB, DATABASE_URL: '' }),
+      env: Object.assign({}, process.env, { DB_FILE: DB, DATABASE_URL: '', TRIAGE_REPORT: 보고서자리 }),
     });
   } finally { try { fs.unlinkSync(DB); } catch { /* 이미 없다 */ } }
 })();
@@ -153,8 +165,53 @@ ok('그 파일을 보는 자를 찾아낸다',
 
 // ── ⑺ 비어도 안 터진다 (위 `화면` 에서 이미 봤다) ─────────────────────────
 console.log('\n── 보고서 파일 ──');
-const 보고서길 = path.join(ROOT, 'agents/buchongjae/last-report.json');
-ok('보고서를 남긴다', fs.existsSync(보고서길), true);
+ok('보고서를 남긴다', fs.existsSync(보고서자리), true);
+
+// ── ⑻ **자가 진짜 보고서를 덮지 않는가** ──────────────────────────────────
+//
+//   이 자는 가짜 오류를 먹여 돌린다. 그런데 관리자가 `--json` 에서도 보고서를
+//   **제 자리에** 쓰고 있었다 — `npm run check` 를 한 번 돌리면 위 ⑹ 절의 가짜
+//   (「GET /api/x」) 가 진짜 보고서 자리에 앉았다. 라이브 오류를 받아 둔 보고서가
+//   그렇게 덮이면 그것을 읽는 쪽은 **오류가 그 한 건뿐이라고 잘못 읽는다.**
+//   11/27~11/30 사흘간 트리에 떠 있던 미커밋 변경이 전부 이것이었다.
+//   (2026-11-30 · 벼림 — 되돌리면 이 줄이 FAIL 로 울어야 한다)
+console.log('\n── 진짜 보고서를 덮지 않는가 ──');
+const 나중글 = (() => { try { return fs.readFileSync(진짜보고서, 'utf-8'); } catch { return null; } })();
+ok('★ 자를 돌려도 진짜 보고서가 한 글자도 안 바뀐다', 나중글 === 처음글, true);
+ok('  가짜는 진짜 보고서에 안 적힌다', !/api\/x/.test(나중글 || ''), true);
+
+// 사람이 읽는 길(`--json` 없이)은 **그대로 남겨야 한다** — 안 쓰게 만든 것이 아니다
+const 사람길자리 = path.join(os.tmpdir(), `check-triage-human-${process.pid}.json`);
+치울것.push(() => { try { fs.unlinkSync(사람길자리); } catch { /* 안 생겼다 */ } });
+try {
+  execFileSync(process.execPath, [TRIAGE], {
+    cwd: ROOT, encoding: 'utf-8',
+    env: Object.assign({}, process.env, { DATABASE_URL: '', TRIAGE_REPORT: 사람길자리 }),
+  });
+} catch { /* 찍다 터져도 아래에서 파일로 판단한다 */ }
+ok('  사람이 읽는 길에서는 보고서를 남긴다', fs.existsSync(사람길자리), true);
+
+// 위 두 줄은 **자가 자리를 비켜 줘서** 지켜지는 것이다 — 그러면 관리자 쪽 가드는
+// 누가 보나. 겹을 하나 벗겨 **자리를 안 주고 `--json` 으로** 직접 불러 본다.
+// 관리자가 제 자리를 덮지 않아야 한다 (2026-11-30 · 벼림)
+const 앞글 = (() => { try { return fs.readFileSync(진짜보고서, 'utf-8'); } catch { return null; } })();
+const 맨DB = path.join(os.tmpdir(), `check-triage-bare-${process.pid}.json`);
+fs.writeFileSync(맨DB, JSON.stringify({
+  users: [], _nextId: {},
+  securityLogs: [{ type: 'server_error', timestamp: new Date().toISOString(),
+    detail: 'request · GET /api/맨손 · u1 · TypeError: rows is not iterable · src/db.js:812' }],
+}), 'utf-8');
+try {
+  execFileSync(process.execPath, [TRIAGE, '--json'], {
+    cwd: ROOT, encoding: 'utf-8',
+    env: Object.assign({}, process.env, { DB_FILE: 맨DB, DATABASE_URL: '', TRIAGE_REPORT: '' }),
+  });
+} catch { /* 터져도 아래에서 파일로 판단한다 */ } finally {
+  try { fs.unlinkSync(맨DB); } catch { /* 이미 없다 */ }
+}
+const 뒷글 = (() => { try { return fs.readFileSync(진짜보고서, 'utf-8'); } catch { return null; } })();
+ok('★ 자리를 안 줘도 `--json` 이 제 보고서를 안 덮는다', 뒷글 === 앞글, true);
+ok('  맨손으로 부른 가짜도 안 적힌다', !/api\/맨손/.test(뒷글 || ''), true);
 
 console.log(bad === 0 ? '\n모두 통과' : `\n${bad}건 FAIL`);
 process.exit(bad === 0 ? 0 : 1);

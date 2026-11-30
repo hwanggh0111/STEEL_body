@@ -32,6 +32,7 @@
  *  **읽기만 한다.** 고치지 않는다 — 고치는 것은 사람(부총재 세션)이 읽고 판단한 뒤다.
  *  기록에는 본문 · 쿠키가 없으므로(`utils/errorLog.js`) 이 자도 사람 글을 못 본다.
  *  보고서는 `agents/buchongjae/last-report.json` 에 남긴다(정석 검사소와 같은 결).
+ *  **`--json` 은 그 파일을 덮지 않는다** — 아래 `보고서길` 의 그 선을 보라.
  * ─────────────────────────────────────────────────────────────────────────────
  */
 'use strict';
@@ -226,8 +227,22 @@ storage.init().then(() => {
     })),
   };
 
-  const 보고서길 = path.join(__dirname, 'last-report.json');
-  try { fs.writeFileSync(보고서길, JSON.stringify(보고서, null, 2), 'utf-8'); } catch { /* 못 써도 찍는다 */ }
+  // ── **가짜를 먹여 돌리는 쪽이 진짜 보고서를 덮지 않게** ── (2026-11-30 · 벼림)
+  //
+  //   `--json` 은 보고서를 **꺼내 보는** 길이다(자 · 파이프). 그 길에서도 파일을
+  //   덮고 있었다 — 그래서 `npm run check` 를 한 번 돌리면 `check-triage` 가 먹인
+  //   **가짜 샘플의 마지막 판**(「GET /api/x · rows is not iterable」)이 진짜 보고서
+  //   자리에 앉았다. 라이브 오류를 받아 둔 보고서가 그렇게 덮이면, 그것을 믿는
+  //   쪽은 **라이브에 오류가 그 한 건뿐이라고 잘못 읽는다.** 11/27~11/30 사흘 동안
+  //   트리에 떠 있던 그 미커밋 변경이 전부 이것이었다(사람이 겪은 오류가 아니다).
+  //
+  //   그래서 둘로 나눈다 — 자리를 옮길 길(`TRIAGE_REPORT`)을 주고, `--json` 은
+  //   **그 자리를 받았을 때만** 쓴다. 사람이 읽는 길(`npm run 오류`)은 그대로 남긴다.
+  const 보고서길 = process.env.TRIAGE_REPORT || path.join(__dirname, 'last-report.json');
+  const 남길까 = !JSON_ONLY || !!process.env.TRIAGE_REPORT;
+  if (남길까) {
+    try { fs.writeFileSync(보고서길, JSON.stringify(보고서, null, 2), 'utf-8'); } catch { /* 못 써도 찍는다 */ }
+  }
   if (JSON_ONLY) { console.log(JSON.stringify(보고서, null, 2)); process.exit(0); }
 
   // ── 사람이 읽는 한 장 ────────────────────────────────────────────────────
