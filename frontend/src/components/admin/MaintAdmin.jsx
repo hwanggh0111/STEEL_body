@@ -384,6 +384,7 @@ export default function MaintAdmin() {
                 key={i}
                 type="button"
                 className="tap-round"
+                aria-pressed={form.days.includes(i)}
                 onClick={() => toggleDay(i)}
                 style={{
                   flexShrink: 0, width: 36, height: 36, borderRadius: '50%',

@@ -400,6 +400,7 @@ export default function HackingSecurityPanel() {
             return (
               <button
                 key={key}
+                aria-pressed={on}
                 onClick={() => setFilter(key)}
                 style={{
                   padding: '6px 12px', fontSize: 12, cursor: 'pointer',

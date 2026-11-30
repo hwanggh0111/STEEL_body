@@ -34,6 +34,7 @@ function Chips({ options, value, onPick, allowFree, label }) {
             key={o}
             type="button"
             // **누른 것을 다시 누르면 꺼진다** — 그 칸이 없는 기구가 있다
+            aria-pressed={on}
             onClick={() => pick(on ? '' : o)}
             style={{
               minWidth: 44, minHeight: 40, padding: '0 12px',

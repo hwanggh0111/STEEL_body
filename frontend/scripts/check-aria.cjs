@@ -93,6 +93,60 @@ console.log('     삼항으로 `active` 를 켜는 칸 ' + 센것.과녁 + '곳 
 ok('고른 것을 말하지 않는 자리', 난것, []);
 console.log('     ↑ 걸리면 `aria-pressed={골랐나}` 한 줄을 단다 — 금 테두리와 같은 조건을 쓴다');
 
+// ── 2절. **class 가 아니라 꼴로** 고른 것을 켜는 자리 ── (2026-11-30 · 맵시)
+//
+// 1절은 `btn-secondary active` 를 본다. 그런데 이 집에는 **class 없이 style 로**
+// 금색·금 테두리를 칠해 고른 것을 말하는 묶음이 또 있다(관리자 요일 · 기구 칸 ·
+// 헬스장 칩 · 공지 갈래 · 주 횟수 · 관리자 탭 카드 …). 11/27 에 1절만 세웠더니
+// **여덟 자리가 그물 밖에 있었다** — 11/30 에 세어 전부 달았다.
+//
+// 과녁: 눌리는 칸(`onClick`)이 **삼항으로 `var(--accent…)`** 를 칠하는데
+// `aria-pressed`(또는 -selected · -checked · -current · -expanded)가 없는 것.
+//
+// 비킨 자리는 **까닭을 여기 적는다**(아래 `비킴`). 금색이 「고른 것」이 아닌 자리가
+// 있다 — 도는 중(새로고침) · 끌어다 놓는 중 · 준비됐다(찍기) · ★/☆ **글자로도**
+// 다른 별점 · 글로도 말하는 줄(「새 답변이 왔습니다」).
+const 비킴 = {
+  'src/components/Layout.jsx': '도는 중을 금색으로 — 고른 것이 아니다 (`disabled` 로 들린다)',
+  'src/components/OverlayCamera.jsx': '찍을 준비가 됐나 — 고른 것이 아니다 (`disabled` 로 들린다)',
+  'src/pages/ComparePage.jsx': '사진을 끌어다 놓는 중 — 고른 것이 아니다',
+  'src/pages/support/Satisfaction.jsx': '별점은 ★/☆ **글자로도** 다르다 · `aria-label` 이 있다',
+  'src/pages/support/SupportPage.jsx': '「새 답변이 왔습니다」를 **글로도** 말한다',
+};
+
+const 꼴난것 = [];
+const 꼴비킨것 = [];
+const 꼴훑기 = (dir) => {
+  for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, f.name);
+    if (f.isDirectory()) { 꼴훑기(full); continue; }
+    if (!/[.]jsx$/.test(f.name)) continue;
+    const 글 = fs.readFileSync(full, 'utf8');
+    const 이름 = path.relative(ROOT, full).split(path.sep).join('/');
+    for (const m of 글.matchAll(/<(button|div|span|a)\b/g)) {
+      const 태그 = 태그읽기(글, m.index);
+      if (!태그) continue;
+      if (!/onClick=/.test(태그)) continue;
+      // 삼항으로 금색을 칠하는가
+      if (!/\?[^:]*var\(--accent/.test(태그)) continue;
+      if (/aria-pressed|aria-selected|aria-checked|aria-current|aria-expanded/.test(태그)) continue;
+      const 자리 = 이름 + ':' + 글.slice(0, m.index).split('\n').length;
+      if (비킴[이름]) { 꼴비킨것.push(자리 + ' ← ' + 비킴[이름]); continue; }
+      꼴난것.push(자리);
+    }
+  }
+};
+
+console.log('');
+console.log('── 고른 것을 **꼴로만** 말하는 자리 (class 없이 style 로 켜는 것) ──');
+꼴훑기(SRC);
+ok('금색을 칠하면서 말로는 안 하는 자리', 꼴난것, []);
+console.log('     ↑ 걸리면 `aria-pressed={on}` 한 줄 — 금색을 켜는 **그 조건**을 쓴다');
+if (꼴비킨것.length) {
+  console.log('     까닭을 적어 비킨 자리 ' + 꼴비킨것.length + '곳 (금색이 「고른 것」이 아니다):');
+  for (const l of 꼴비킨것) console.log('       · ' + l);
+}
+
 console.log('');
 if (bad === 0) console.log('고른 것이 색 말고도 들립니다');
 else console.log(bad + '건 FAIL');

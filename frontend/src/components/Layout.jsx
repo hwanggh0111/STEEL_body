@@ -633,6 +633,11 @@ export default function Layout() {
             onClick={toggleSettings}
             aria-label={onSettings ? '설정 닫기' : '설정'}
             title={onSettings ? '설정 닫기' : '설정'}
+            /* **지금 설정에 있다**를 금 테두리로만 말하고 있었다 (2026-11-30 · 맵시).
+               아래 칸(`TabBar`)의 다섯 자리는 `aria-current="page"` 로 말하는데
+               머리의 기어 하나만 빠져 있었다 — 이 기어도 **주소를 가는 자리**다
+               (`/settings`, 펼치는 칸이 아니다. 그래서 `aria-expanded` 가 아니다) */
+            aria-current={onSettings ? 'page' : undefined}
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
               width: 34, height: 34, marginRight: 6,

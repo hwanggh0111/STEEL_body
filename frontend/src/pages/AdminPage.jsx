@@ -287,6 +287,7 @@ export default function AdminPage() {
                   return (
                     <button
                       key={t.key}
+                      aria-pressed={active}
                       onClick={() => open(t.key)}
                       className="card clickable"
                       style={{

@@ -112,6 +112,7 @@ function GoalForm({ goal, latest, onSave, onCancel, saving }) {
               key={n}
               type="button"
               // 누른 것을 다시 누르면 꺼진다 — 주 횟수 목표를 안 쓰는 길이다
+              aria-pressed={on}
               onClick={() => setWeekly(on ? null : n)}
               style={{
                 flex: '1 0 38px', padding: '9px 0', fontFamily: "'Bebas Neue', 'BI Sans KR', sans-serif",

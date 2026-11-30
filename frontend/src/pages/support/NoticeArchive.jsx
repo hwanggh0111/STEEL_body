@@ -148,6 +148,7 @@ export default function NoticeArchive({ embedded = false }) {
           return (
             <button
               key={t.key}
+              aria-pressed={on}
               onClick={() => setTab(t.key)}
               style={{
                 padding: '6px 12px', fontSize: 12, cursor: 'pointer',

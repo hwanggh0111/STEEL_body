@@ -254,6 +254,7 @@ export default function GymPage() {
                 return (
                   <button
                     key={g.name}
+                    aria-pressed={on}
                     onClick={() => setGym(on ? '' : g.name)}
                     style={{
                       minHeight: 40, padding: '0 13px', fontFamily: 'inherit', fontSize: 13,
@@ -343,6 +344,7 @@ export default function GymPage() {
                     <span key={name} style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
                       <button
                         type="button"
+                        aria-pressed={altFor === name}
                         onClick={() => setAltFor(name)}
                         style={{
                           minHeight: 36, padding: '0 11px', fontFamily: 'inherit', fontSize: 12,
