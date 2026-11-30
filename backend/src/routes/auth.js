@@ -557,6 +557,59 @@ router.post('/login', async (req, res) => {
   db.clearLoginFail(acctKey);
   db.clearLoginFail(pairKey);
 
+  // ── ★ **막힌 · 정지된 계정은 로그인 자리에서 막는다** ── (2026-11-30 · 정석)
+  //
+  // 여태 **이 길에는 가림이 하나도 없었다.** 막힌 사람이 맞는 비밀번호를 대면
+  // `200` 과 토큰을 받았고, 막힘은 **그 뒤 미들웨어**에서만 걸렸다
+  // (`middleware/auth`: `role === 'blocked'` → 403). 자가 있었는데도 못 잡았다 —
+  // `check-admin-api` 가 본 것은 **들고 있던 토큰**(`GET /auth/me`)이고,
+  // **로그인 길은 아무도 안 봤다**(11/30 에 진짜 HTTP 로 깔아서 잡았다).
+  //
+  // 무엇이 틀어지나 —
+  //   · 화면은 `200` 을 받아 **들어간 꼴**이 되고, 그다음 부름마다 403 이 된다.
+  //     막힌 까닭을 **로그인 자리에서 한 번도 못 듣는다** — 위 미들웨어 주석이
+  //     적어둔 그 되풀이(「로그인은 정지를 안 보니 또 들어가고, 다시 403」)의 뿌리다
+  //   · **지우기 예약이 조용히 취소됐다**(`cancelUserDeletion`) — 막힌 계정이
+  //     로그인 한 번으로 지우기를 되돌렸고, 기록에는 「본인이 되살렸다」로 남았다
+  //   · 갱신 열쇠(refresh)까지 발급됐다
+  //
+  // 까닭 코드 · 글자는 **미들웨어와 같은 꼴**로 돌려준다 — 화면이 이미 그 꼴을 읽는다.
+  // **지우기 예약(`deleting_at`)은 여기서 막지 않는다** — 이 길은 되살리는 길이다(아래).
+  if (user.role === 'blocked') {
+    addLog('login_blocked', `Blocked account login refused: ${maskId(email)}`);
+    return res.status(403).json({ code: 'blocked', error: '차단된 계정이에요. 고객센터로 알려주세요' });
+  }
+  if (user.is_banned) {
+    addLog('login_blocked', `Banned account login refused: ${maskId(email)}`);
+    return res.status(403).json({
+      code: 'banned',
+      error: '계정이 영구 정지되었습니다.',
+      message: '보안 정책 위반으로 정지되었습니다. 기록은 그대로 있습니다 — 잘못 걸렸다면 아래 연락처로 알려주세요.',
+    });
+  }
+  // 관리자는 정지에 걸리지 않는다 — 자기 정지를 자기가 못 풀어서 서비스가 잠긴다
+  // (미들웨어의 같은 줄과 **같은 까닭**이다).
+  //
+  // ★ **아직 승격되지 않은 `ADMIN_EMAIL` 계정도 관리자로 본다.** 승격은 아래에서
+  // 일어나므로 이 자리의 `role` 은 아직 `'user'` 다 — 그 한 걸음 차이로 **주인이
+  // 자동 판정에 걸려 제 앱에서 잠길 수 있다**(여태는 200 을 받고 승격된 뒤
+  // 미들웨어의 관리자 면제로 지나갔다). 막힘(`blocked`)은 이 면제를 받지 않는다 —
+  // 그쪽은 **사람이 내린 손**이고 푸는 자리가 관리자 화면 한 곳이어야 한다
+  const 주인메일 = !!process.env.ADMIN_EMAIL
+    && db.emailKey(user.email) === db.emailKey(process.env.ADMIN_EMAIL);
+  const 정지 = (user.role === 'admin' || 주인메일) ? null : db.getSuspension(user.id);
+  if (정지) {
+    addLog('login_blocked', `Suspended account login refused: ${maskId(email)}`);
+    const resp = { code: 'suspended', error: '계정이 정지되었습니다.', level: 정지.level, reason: 정지.ai_reason };
+    if (정지.expires_at !== 'permanent') {
+      resp.expiresAt = 정지.expires_at;
+      resp.message = `정지 해제일: ${정지.expires_at}`;
+    } else {
+      resp.message = '영구 정지되었습니다.';
+    }
+    return res.status(403).json(resp);
+  }
+
   // ── **비밀번호로 들어온 것이 증명이다** ── (2026-11-24)
   //
   // 「이 사람이 자기 비밀번호를 아는가」를 `isSocialAccount` 가 답하는데, 적혀 있지 않으면
@@ -572,8 +625,15 @@ router.post('/login', async (req, res) => {
   const restored = db.cancelUserDeletion(user.id);
   if (restored) addLog('account_delete_cancel', `Deletion cancelled by login: ${user.email} (id=${user.id})`);
 
-  // ADMIN_EMAIL이면 자동 관리자 승격
-  if (process.env.ADMIN_EMAIL && db.emailKey(user.email) === db.emailKey(process.env.ADMIN_EMAIL) && user.role !== 'admin') {
+  // ── ADMIN_EMAIL 이면 자동 관리자 승격 ──
+  //
+  // ★ **막힌 계정은 건드리지 않는다** (2026-11-30 · 정석). 소셜 길은 11/26 에 이
+  // 가림을 달았고(`routes/oauth.js` 의 같은 자리) 그 주석이 **「비밀번호 로그인으로만
+  // 승격한다」**고 적어뒀는데, **정작 그 비밀번호 길에는 가림이 없었다** —
+  // `role !== 'admin'` 만 보니 `'blocked'` 이 참이라 **`'admin'` 으로 덮이며 막힘이
+  // 사라졌다.** 풀어주는 자리는 관리자 화면 한 곳이어야 한다(`routes/security.js`).
+  // 위 가림보다 **먼저** 둘 수 없다 — 먼저 두면 막힌 계정이 승격되어 가림을 지나간다.
+  if (주인메일 && user.role !== 'admin' && user.role !== 'blocked') {
     db.updateUserRole(user.id, 'admin');
     user.role = 'admin';
   }
@@ -637,7 +697,17 @@ router.post('/refresh', (req, res) => {
     return res.status(401).json({ error: '로그인이 만료됐어요. 다시 로그인해주세요' });
   }
   const user = db.findUserById(stored.user_id);
-  if (!user || user.is_banned) {
+  // ★ **막힘 · 정지도 여기서 끊는다** (2026-11-30 · 정석) — 여태 `is_banned` 만 봤다.
+  // 막힌 계정의 갱신 열쇠가 **계속 새 토큰을 찍어냈다.** 그 토큰은 미들웨어에서
+  // 403 이 되니 뚫리는 것은 아니지만, 아래 주석이 적어둔 그 원칙
+  // (「끊긴 것은 그 자리에서 끊긴 모습이어야 한다」)이 이 줄에서만 안 지켜졌다.
+  // 관리자 · `ADMIN_EMAIL` 은 정지 면제다 (`/auth/login` 의 같은 자리와 같은 까닭)
+  const 갱신막힘 = user && (user.role === 'blocked' || (() => {
+    if (user.role === 'admin') return false;
+    if (process.env.ADMIN_EMAIL && db.emailKey(user.email) === db.emailKey(process.env.ADMIN_EMAIL)) return false;
+    return !!db.getSuspension(user.id);
+  })());
+  if (!user || user.is_banned || 갱신막힘) {
     db.deleteRefreshToken(refreshToken);
     // **쿠키도 같이 걷는다** (2026-10-21). 여기만 안 걷고 있었다 — 서버 쪽 줄은
     // 지웠으니 다음 갱신에서 저절로 걷히긴 하지만, 그 사이 화면은 로그인한 꼴로
