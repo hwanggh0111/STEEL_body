@@ -17,6 +17,8 @@
 //   5. 못 읽을 값이 와도 **조용히 멈추지 않는다** (늘 깨우는 쪽으로 넘어간다)
 //   6. ★ **이 달에 750시간이 떨어지는가** — 아래 「이 꼴로 한 달을 가면」
 //      (2026-12-01 · 정석 · 주인 「확실하게 전체적으로 수정해」)
+//   7. ★ **조용히 안 도는 길이 막혀 있는가** — 아래 「안 도는데 아무 말도 없는가」
+//      (2026-12-01 · 정석 · 주인 「확실하게 고쳐」)
 let bad = 0;
 const ok = (name, got, want) => {
   const pass = JSON.stringify(got) === JSON.stringify(want);
@@ -220,6 +222,86 @@ console.log('\n── ⑥ 이 꼴로 한 달을 가면 몇 시간인가 ──')
   ok('★ 찍은 줄에 744 · 6 · ★ 가 다 있다',
     적힌것.length === 1 && /744시간/.test(적힌것[0]) && /6시간/.test(적힌것[0]) && /★/.test(적힌것[0]), true);
   console.log('       ' + (적힌것[0] || '(아무것도 안 찍었다)'));
+}
+
+// ── ⑦ ★★ **조용히 안 도는 길** ── (2026-12-01 · 정석 · 주인 「확실하게 고쳐」)
+//
+// 이 자리가 「틀려도 아무 일도 안 일어난다」는 것은 머리글이 10/16 에 이미 적어뒀다.
+// 그런데 **안 도는 길이 셋**이었고 셋 다 조용했다 —
+//
+//   ⒜ `BACKEND_URL`·`FRONTEND_URL` 이 빠지면 뜰 때 한 줄 찍고 안 돈다. 그 둘은
+//      **사람이 손으로 넣는 값**이다(`render.yaml` 에 적혀 있어도 대시보드에서
+//      지울 수 있다). 그리고 그 한 줄은 아무도 다시 안 읽는다
+//   ⒝ 그 줄이 **내 컴퓨터와 배포판에 똑같이** 찍혔다. 내 컴퓨터에서는 맞는 말이고,
+//      배포판에서는 **사고**다 — 서버가 15분마다 잠들고 앱을 처음 여는 사람이
+//      22초를 기다린다
+//   ⒞ 두드려서 **못 닿아도** `.catch(() => {})` 로 통째로 삼켰다. 주소가 죽었으면
+//      (배포 이름이 바뀌었거나 옛 이름이 박혀 있으면) 14분마다 헛손질을 하고
+//      **서버는 그대로 잠드는데 아무 줄에도 안 남는다**
+//
+// 고친 꼴 — ⒜ 는 **Render 가 주는 주소를 받아** 사람 손을 안 거치게 했고,
+// ⒝ 는 배포판에서 까닭과 고칠 자리까지 말하게 했고, ⒞ 는 **잇달아 못 닿은 횟수**를
+// 세어 세 번(42분)에 말하게 했다(되살아난 것도 말한다).
+//
+// 되돌려: `--되돌려` 가 글의 `RENDER_EXTERNAL_URL` 을 지워 읽는다 → ⒜ 가 운다.
+console.log('\n── ⑦ 안 도는데 아무 말도 없는가 ──');
+{
+  const fs2 = require('fs');
+  const path2 = require('path');
+  const 되돌려2 = process.argv.includes('--되돌려');
+  const SRC2 = path2.join(__dirname, '..', 'src', 'utils', 'keepWarm.js');
+  let 글2 = fs2.readFileSync(SRC2, 'utf8');
+  if (되돌려2) 글2 = 글2.replace(/RENDER_EXTERNAL_URL/g, '옛_없는_이름');
+  const 코드2 = 글2.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
+
+  // ⒜ 주소를 **값으로** 받아 본다 — 글만 보고 통과시키지 않는다
+  const 켜기 = (환경) => {
+    for (const k of ['BACKEND_URL', 'FRONTEND_URL', 'RENDER_EXTERNAL_URL', 'RENDER_EXTERNAL_HOSTNAME']) {
+      delete process.env[k];
+    }
+    Object.assign(process.env, 환경);
+    return warm.target();
+  };
+  const 되돌림 = {};
+  for (const k of ['BACKEND_URL', 'FRONTEND_URL', 'RENDER_EXTERNAL_URL', 'RENDER_EXTERNAL_HOSTNAME']) {
+    되돌림[k] = process.env[k];
+  }
+
+  // ★ **글로도 못을 박는다** (2026-12-01 · 정석) — 아래 다섯은 `warm.target()` 을
+  // **값으로** 부른다. 그런데 `require` 가 이미 올라와 있어 `--되돌려` 가 글을 바꿔도
+  // **함수는 그대로 돈다** — 즉 그 다섯은 되돌려로 안 울고 **거짓 안심**을 준다.
+  // 그래서 글에도 한 줄 박는다. 이 줄이 되돌려에서 우는 그 줄이다
+  ok('★ `target()` 이 `RENDER_EXTERNAL_URL` 을 읽는다 (글로도 못을 박는다)',
+    /RENDER_EXTERNAL_URL/.test(코드2) && /RENDER_EXTERNAL_HOSTNAME/.test(코드2), true);
+
+  ok('★ `BACKEND_URL` 이 빠져도 Render 가 준 주소로 돈다',
+    켜기({ RENDER_EXTERNAL_URL: 'https://steel-body.onrender.com' }),
+    'https://steel-body.onrender.com/api/health');
+  ok('  이름만 줘도 받는다 (`RENDER_EXTERNAL_HOSTNAME`)',
+    켜기({ RENDER_EXTERNAL_HOSTNAME: 'steel-body.onrender.com' }),
+    'https://steel-body.onrender.com/api/health');
+  ok('★ 사람이 적은 것이 Render 것을 **이긴다** (일부러 딴 데를 두드리는 자리를 안 빼앗는다)',
+    켜기({ BACKEND_URL: 'https://other.example', RENDER_EXTERNAL_URL: 'https://steel-body.onrender.com' }),
+    'https://other.example/api/health');
+  ok('  셋 다 없으면 그대로 null (내 컴퓨터)', 켜기({}), null);
+  ok('  localhost 는 여전히 안 두드린다', 켜기({ BACKEND_URL: 'http://localhost:4000' }), null);
+
+  for (const [k, v] of Object.entries(되돌림)) {
+    if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+
+  // ⒝ 배포판과 내 컴퓨터를 가르는가
+  ok('★ 배포판에서 주소가 없으면 **따로** 말한다 (`RENDER` 를 본다)',
+    /process\.env\.RENDER\b/.test(코드2) && /배포판인데 깨워둘 주소를 못 찾았다/.test(글2), true);
+  ok('  그 줄이 `console.error` 로 나간다 (로그에서 눈에 걸리게)',
+    /console\.error\([^)]*배포판인데/.test(글2), true);
+
+  // ⒞ 못 닿는 것을 세어 말하는가
+  ok('★ 못 닿는 것을 **삼키지 않는다** (`.catch(() => {})` 가 없다)',
+    !/ping\(url\)\.catch\(\(\)\s*=>\s*\{\s*\}\)/.test(코드2), true);
+  ok('★ 잇달아 못 닿은 횟수를 센다', /못닿음\s*\+=\s*1/.test(코드2), true);
+  ok('  세 번에 말한다 (한두 번은 흔하다 — 말하지 않는다)', /못닿음 === 3/.test(코드2), true);
+  ok('  되살아난 것도 말한다 (안 말하면 아직 끊긴 줄 안다)', /다시 닿는다/.test(글2), true);
 }
 
 console.log(bad === 0 ? '모두 통과' : bad + '곳 어긋남');

@@ -83,9 +83,34 @@ function withinHours(now = new Date()) {
   return from < to ? (hour >= from && hour < to) : (hour >= from || hour < to);
 }
 
-/** 두드릴 주소. 없거나 내 컴퓨터면 `null` — 그때는 아예 안 돈다. */
+/**
+ * 두드릴 주소. 없거나 내 컴퓨터면 `null` — 그때는 아예 안 돈다.
+ *
+ * ── ★ **Render 에서는 주소를 사람에게 묻지 않는다** ── (2026-12-01 · 정석 ·
+ *    주인 「확실하게 고쳐」)
+ *
+ * 여태 `BACKEND_URL`·`FRONTEND_URL` **둘만** 봤다. 그 둘은 **사람이 손으로 넣는
+ * 값**이고(`render.yaml` 에 적혀 있어도 대시보드에서 지울 수 있다), 빠지면 이 자는
+ * 뜰 때 한 줄 찍고 **조용히 안 돈다.** 그 한 줄은 아무도 다시 안 읽는다 — 그러면
+ * 서버가 15분마다 잠들고, 그것을 겪는 것은 **앱을 처음 여는 사람**이다(22초).
+ *
+ * Render 는 **제 주소를 스스로 알려준다**(`RENDER_EXTERNAL_URL` ·
+ * `RENDER_EXTERNAL_HOSTNAME`). 이 집은 이미 그 값을 두 자리에서 쓴다
+ * (`index.js:154` 의 CORS · `oauth.js:46` 의 돌아올 주소). 그러니 여기서도 받는다 —
+ * **사람이 넣는 값이 빠져도 배포판에서는 멈추지 않는다.** 그리고 배포 이름을 바꿔도
+ * 따라간다(`BACKEND_URL` 은 `steel-body` 로 **박혀 있어서** 이름이 바뀌면 죽은 주소를
+ * 두드린다).
+ *
+ * 차례는 **사람이 적은 것 먼저**다 — 일부러 다른 주소를 두드리게 해 둔 자리를
+ * 빼앗지 않는다.
+ */
 function target() {
-  const base = String(process.env.BACKEND_URL || process.env.FRONTEND_URL || '').trim();
+  const 렌더주소 = String(process.env.RENDER_EXTERNAL_URL || '').trim()
+    || (String(process.env.RENDER_EXTERNAL_HOSTNAME || '').trim()
+      ? 'https://' + String(process.env.RENDER_EXTERNAL_HOSTNAME).trim() : '');
+  const base = String(
+    process.env.BACKEND_URL || process.env.FRONTEND_URL || 렌더주소 || '',
+  ).trim();
   if (!base) return null;
   if (!/^https?:\/\//.test(base)) return null;
   if (/localhost|127\.0\.0\.1|0\.0\.0\.0/.test(base)) return null;
@@ -108,8 +133,23 @@ function start() {
   }
   const url = target();
   if (!url) {
-    // 내 컴퓨터에서 흔한 자리다 — 「틀렸다」가 아니라 「여기선 할 일이 없다」다
-    console.log('[warm] 깨워둘 주소가 없어 띄우지 않습니다 (BACKEND_URL 이 없거나 localhost)');
+    // ── ★ **내 컴퓨터와 배포판을 가른다** ── (2026-12-01 · 정석)
+    //
+    // 여태 둘을 **같은 한 줄**로 넘겼다. 내 컴퓨터에서는 맞는 말이다 — 깨울 것이
+    // 없다. 그런데 **배포판에서 이 줄이 찍히는 것은 사고다**: 서버가 15분마다
+    // 잠들고, 그것을 겪는 것은 앱을 처음 여는 사람이다(22초). 그리고 그 한 줄은
+    // 아무도 다시 안 읽는다 — **조용히 멈추는 꼴**이다.
+    //
+    // 이제 배포판(`RENDER`)에서는 **까닭과 고칠 자리까지** 말한다. 위 `target()` 이
+    // Render 주소까지 받으므로, 여기까지 오는 것은 **정말로 이상한 때**다.
+    if (process.env.RENDER) {
+      console.error('[warm] ★★ 배포판인데 깨워둘 주소를 못 찾았다 —'
+        + ' BACKEND_URL · FRONTEND_URL · RENDER_EXTERNAL_URL 이 **모두** 비었거나 localhost 다.'
+        + ' 이대로면 서버가 15분마다 잠들고, 앱을 처음 여는 사람이 그만큼 기다린다');
+    } else {
+      // 내 컴퓨터에서 흔한 자리다 — 「틀렸다」가 아니라 「여기선 할 일이 없다」다
+      console.log('[warm] 깨워둘 주소가 없어 띄우지 않습니다 (BACKEND_URL 이 없거나 localhost)');
+    }
     return;
   }
   if (typeof fetch !== 'function') {
@@ -117,9 +157,32 @@ function start() {
     return;
   }
 
+  // ── ★ **두드려도 못 닿는데 아무 말도 안 했다** ── (2026-12-01 · 정석)
+  //
+  // 여기 `.catch(() => {})` 로 **통째로 삼키고** 있었다. 「한 번 못 닿은 것으로 할 일은
+  // 없다」는 맞다 — 그런데 **늘 못 닿는 것**은 전혀 다른 일이다. 주소가 죽었거나
+  // (`BACKEND_URL` 이 옛 배포 이름으로 박혀 있다) 길이 막혔으면 이 자는 14분마다
+  // 헛손질을 하고 **서버는 그대로 잠든다.** 그리고 그 사실이 **아무 줄에도 안 남는다.**
+  //
+  // 그래서 **잇달아 못 닿은 횟수**를 센다. 세 번(= 42분) 연달아 못 닿으면 말한다 —
+  // 한 번·두 번은 흔한 일이라(깨우는 중이거나 잠깐 끊긴 것) 말하지 않는다.
+  // 닿으면 셈을 0 으로 돌리고, **되살아난 것도 말한다**(안 말하면 사람이 아직
+  // 끊긴 줄 안다).
+  let 못닿음 = 0;
   timer = setInterval(() => {
     if (!withinHours()) return;
-    ping(url).catch(() => { /* 한 번 못 닿은 것으로 할 일은 없다 — 다음 번에 또 두드린다 */ });
+    ping(url).then(() => {
+      if (못닿음 >= 3) console.log(`[warm] 다시 닿는다 (${못닿음}번 못 닿은 뒤) — ${url}`);
+      못닿음 = 0;
+    }).catch((e) => {
+      못닿음 += 1;
+      if (못닿음 === 3 || 못닿음 % 10 === 0) {
+        console.error(`[warm] ★ ${못닿음}번 잇달아 못 닿았다 — ${url}`
+          + ` (${(e && e.message) || e}).`
+          + ' 주소가 죽었거나 길이 막혔다. **서버는 그대로 잠든다** —'
+          + ' Render 의 BACKEND_URL 과 배포 이름을 견주어 보라');
+      }
+    });
   }, TICK_MS);
   // **서버가 이것 때문에 안 꺼지면 안 된다** (운동 알림 스케줄러와 같은 규칙)
   if (timer.unref) timer.unref();
