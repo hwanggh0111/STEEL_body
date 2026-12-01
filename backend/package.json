@@ -81,6 +81,7 @@
     "errors": "node scripts/errors.cjs",
     "errorlog": "node scripts/check-errorlog.cjs",
     "triage": "node scripts/check-triage.cjs",
+    "mailerr": "node scripts/check-mailerr.cjs",
     "benchenv": "node scripts/check-benchenv.cjs",
     "tokenblock": "node scripts/check-tokenblock.cjs",
     "ownrow": "node scripts/check-ownrow.cjs",

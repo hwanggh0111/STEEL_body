@@ -7,6 +7,10 @@ let _webpush;
 const webpush = () => (_webpush || (_webpush = require('web-push')));
 const db = require('../db');
 const { isPushEndpoint } = require('./pushHost');
+// 알림이 안 간 것도 **오류 보고서로 보낸다** (2026-12-01 · 벼림 — `mailer.js` 와 같은 결).
+// 죽은 구독(404 · 410)은 **적지 않는다** — 그것은 고칠 일이 아니라 치울 일이고
+// 아래에서 그 자리에서 지운다. 적는 것은 **고칠 거리가 있는 실패**뿐이다
+const { recordError } = require('./errorLog');
 
 // ─────────────────────────────────────────────────────────────
 // 웹 푸시.
@@ -89,6 +93,9 @@ async function sendToUser(userId, payload) {
         db.deletePushSubByEndpoint(s.endpoint);
       } else {
         console.error('[push] 보내기 실패', code || err.message);
+        // 열쇠가 틀렸거나(VAPID) 제공자가 아픈 꼴이다 — 둘 다 **알림이 통째로**
+        // 안 간다. 사람은 「알림이 안 와요」로만 겪어서 제보로도 거의 안 올라온다
+        recordError('push', err, { method: 'PUSH', originalUrl: '/알림' });
       }
     }
   }));

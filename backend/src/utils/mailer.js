@@ -4,6 +4,23 @@
 const SMTP_CONFIGURED = !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 let _transporter = null;
 
+// ── 메일이 안 나간 것을 **오류 보고서로 보낸다** ── (2026-12-01 · 벼림)
+//
+// 여태 실패는 `console.error` 한 줄로만 남았다. 그 줄은 Render 의 로그 창에서 몇
+// 시간이면 흘러가고, 부총재의 `npm run 오류`(DB 의 `server_error`)에는 **한 건도
+// 안 온다.** 그런데 이 자리가 막히면 **가입 인증번호와 비밀번호 찾기가 둘 다
+// 멎는다** — 사람이 앱에 못 들어온다. 가장 급한 꼴이 가장 안 보이는 자리였다.
+//
+// 삼키는 것은 그대로 둔다(알림 때문에 접수가 실패하면 본말전도다) — **적기만**
+// 더한다. `recordError` 는 스스로 안 던진다(`errorLog.js` 머리글)
+//
+// ★ 「어디」 자리에 `MAIL <무엇>` 을 적는 까닭: `groupErrors` 가 묶을 때 **앞머리
+// 갈래(`mail · `)를 떼어낸다**(「언제·누구」를 떼는 그 줄이 갈래도 같이 뗀다). 그러면
+// 남는 글이 `Error: connect ECONNREFUSED …` 뿐이고, 부총재의 표에서 **「DB 에 못
+// 닿았다」로 잘못 갈린다** — SMTP 로 못 닿은 것인데 Neon 을 보러 간다. 그래서 묶음
+// 열쇠에 **남는 자리**인 「어디」에 표를 둔다 (`rules.js` 의 메일 줄이 이것을 본다)
+const { recordError } = require('./errorLog');
+
 function getTransporter() {
   if (!SMTP_CONFIGURED) return null;
   if (_transporter) return _transporter;
@@ -67,6 +84,8 @@ async function sendVerificationCode(email, code) {
     return true;
   } catch (err) {
     console.error('[MAIL] 발송 실패:', err.message);
+    // **인증번호가 안 나갔다** — 이 길이 막히면 사람이 가입도 비번 찾기도 못 한다
+    recordError('mail', err, { method: 'MAIL', originalUrl: '/인증번호' });
     return false;
   }
 }
@@ -123,7 +142,12 @@ function notifyAdmin(kind, subject, lines, always = false) {
         <p style="color: #999; font-size: 12px; margin-top: 14px;">관리자 화면의 <b>제보 관리</b> 탭에서 확인하고 답을 달 수 있습니다.</p>
       </div>
     `,
-  }).catch(err => console.error('[MAIL] 관리자 알림 실패:', err.message));
+  }).catch((err) => {
+    console.error('[MAIL] 관리자 알림 실패:', err.message);
+    // 관리자 알림은 곁일이지만, **같은 SMTP** 가 인증번호도 보낸다 — 여기서 나는
+    // 실패가 「인증번호도 곧 막힌다」는 먼저 오는 신호다
+    recordError('mail', err, { method: 'MAIL', originalUrl: '/관리자알림' });
+  });
 }
 
 module.exports = { sendVerificationCode, notifyAdmin, SMTP_CONFIGURED, warmMailer };

@@ -96,6 +96,40 @@ ok('아는 꼴 셋을 제 갈래로', [
   갈래들.includes('DB 에 못 닿았다'),
   갈래들.includes('보낸 것이 너무 크다'),
 ], [true, true, true]);
+// ── ⑴-2 **메일·푸시·소셜·표 없음·꾸러미 없음** ── (2026-12-01 · 벼림)
+//
+// 12/1 에 `mailer.js`·`push.js` 가 실패를 **보고서로 보내기 시작했다** — 그 전에는
+// `console.error` 한 줄로만 남아 부총재에게 **한 건도 안 왔다**(Render 로그 창은 몇
+// 시간이면 흘러간다). 그 둘과, 라이브에서 났을 때 가장 늦게 들키는 셋을 여기서 지킨다.
+//
+// ★ 가장 중요한 줄은 **메일이 DB 로 잘못 갈리지 않는가**다 — SMTP 로 못 닿은 것도
+// `connect ECONNREFUSED` 로 적힌다. 그 줄이 「DB 에 못 닿았다」로 서면 **멀쩡한 Neon**
+// 을 들여다보게 만든다.
+console.log('── 늦게 들키는 다섯을 제 갈래로 가르는가 ──');
+const 다섯 = 돌려본다([
+  'mail · MAIL /인증번호 · Error: connect ECONNREFUSED 1.2.3.4:587 · src/utils/mailer.js:88',
+  'push · PUSH /알림 · WebPushError: Received unexpected response code · src/utils/push.js:98',
+  'request · GET /api/oauth/google/callback · Error: invalid_grant · src/routes/oauth.js:588',
+  'request · GET /api/workouts · u3 · error: relation "workouts" does not exist · src/storage.js:120',
+  'request · POST /api/photos · u3 · Error: Cannot find module "sharp" · src/routes/photos.js:9',
+]);
+const 다섯갈래 = 다섯.건들.map((b) => b.갈래);
+ok('다섯 다 제 갈래로', [
+  다섯갈래.includes('메일이 안 나갔다'),
+  다섯갈래.includes('알림이 안 갔다'),
+  다섯갈래.includes('소셜 로그인이 거절됐다'),
+  다섯갈래.includes('DB 에 그 표·칸이 없다'),
+  다섯갈래.includes('배포에 그 꾸러미가 없다'),
+], [true, true, true, true, true]);
+ok('  모르는 꼴로 흘린 것이 없다', 다섯.모르는꼴, 0);
+ok('★ 메일이 「DB 에 못 닿았다」로 잘못 갈리지 않는다',
+  다섯갈래.includes('DB 에 못 닿았다'), false);
+ok('  메일은 가장 급한 칸이다 (사람이 앱에 못 들어온다)',
+  (다섯.건들.find((b) => b.갈래 === '메일이 안 나갔다') || {}).급함, 1);
+ok('  DB 줄은 그대로 제 일을 한다',
+  돌려본다(['rejection · Error: connect ECONNREFUSED 10.0.0.1:5432 · src/storage.js:120'])
+    .건들[0].갈래, 'DB 에 못 닿았다');
+
 ok('★ 모르는 꼴도 버리지 않는다', 넷.모르는꼴, 1);
 const 모름 = 넷.건들.find((b) => /모르는 꼴/.test(b.갈래));
 ok('  모르는 꼴에도 다음 걸음이 있다', !!모름 && /rules\.js/.test(모름.다음), true);

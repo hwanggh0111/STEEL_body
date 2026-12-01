@@ -47,6 +47,67 @@ const RULES = [
     다음: '**빈 자료로 한 번 불러 본다**(이 앱 자들이 「아예 없어도 안 터진다」로 두는 그것)',
     사람: '단추를 눌렀는데 아무 일도 안 난다 (또는 흰 화면)',
   },
+  // ── 메일·푸시는 **DB 줄보다 먼저** 맞댄다 ── (2026-12-01 · 벼림)
+  //
+  // SMTP 로 못 닿은 것도 `connect ECONNREFUSED …` 로 적힌다. 아래 「DB 에 못 닿았다」가
+  // 먼저 서면 **Neon 을 보러 가게 만든다** — 멀쩡한 DB 를 두 시간 들여다보는 꼴이다.
+  // 그래서 **어디(`MAIL …` · `PUSH …`)** 를 보는 줄을 위에 둔다(`mailer.js` 머리글).
+  {
+    꼴: /(^|· )MAIL \/|Invalid login|Missing credentials|EENVELOPE|Mail command failed|Data command failed|greeting never received|SMTP/i,
+    갈래: '메일이 안 나갔다',
+    급함: 1,
+    까닭: 'SMTP 열쇠가 막혔다(앱 비밀번호 만료 · 네이버/구글이 잠근 계정) · 보내는 '
+      + '한도를 넘겼다 · 받는 주소가 거절됐다. 열쇠 쪽이면 **모든 사람에게** 막힌다',
+    볼곳: '`utils/mailer.js` 의 `getTransporter` · Render 의 `SMTP_USER`·`SMTP_PASS`·`SMTP_HOST`',
+    다음: '같은 꼴이 **여러 사람**에게 났나 본다 — 그러면 주소가 아니라 **열쇠**다. '
+      + '`node scripts/check-mail.cjs` 가 있으면 그것, 없으면 가입 화면에서 한 번 받아 본다',
+    사람: '★ **가입 인증번호와 비밀번호 찾기가 둘 다 멎는다** — 앱에 못 들어온다',
+  },
+  {
+    꼴: /(^|· )PUSH \/|WebPushError|Received unexpected response code|vapid|InvalidAccessError/i,
+    갈래: '알림이 안 갔다',
+    급함: 3,
+    까닭: 'VAPID 열쇠를 바꿨다(바꾸면 있는 구독이 전부 끊긴다 · `render.yaml` 의 그 줄) · '
+      + '제공자(FCM/Mozilla)가 아프다 · 보내는 몸통이 너무 크다',
+    볼곳: '`utils/push.js` 의 `sendToUser` · Render 의 `VAPID_PUBLIC_KEY`·`VAPID_PRIVATE_KEY`',
+    다음: '죽은 구독(404 · 410)은 **여기 안 적힌다** — 적혔다면 그 밖의 꼴이다. '
+      + '한 사람만이면 그 기기, 여럿이면 **열쇠나 제공자**다',
+    사람: '운동 알림이 안 온다 — 제보로도 거의 안 올라오는 꼴이다',
+  },
+  {
+    꼴: /invalid_grant|redirect_uri_mismatch|invalid_client|unauthorized_client|access_denied|invalid_scope/i,
+    갈래: '소셜 로그인이 거절됐다',
+    급함: 1,
+    까닭: '콘솔에 적어둔 **돌아올 주소**와 보낸 주소가 다르다(`redirect_uri_mismatch` — '
+      + '10/1 에 `blackiron`↔`steel-body` 로 갈려 겪은 그것) · 열쇠가 바뀌었거나 만료됐다',
+    볼곳: '`routes/oauth.js:588` 의 `redirect_uri` · `render.yaml` 의 `BACKEND_URL` · '
+      + '구글/네이버 콘솔의 등록 주소',
+    다음: '`npm run oauth` 로 길을 끝까지 돌려 본다. **주소 갈림이면 콘솔이 아니라 '
+      + '우리 쪽을 맞춘다**(10/9 에 그렇게 정했다 — `render.yaml` 주석)',
+    사람: '구글·네이버로 들어오려는 사람 **전부**가 막힌다 (비밀번호 쪽은 멀쩡해서 늦게 안다)',
+  },
+  {
+    꼴: /relation "[^"]+" does not exist|column "[^"]+" does not exist|does not exist.*(relation|column)|syntax error at or near/i,
+    갈래: 'DB 에 그 표·칸이 없다',
+    급함: 1,
+    까닭: '새 표/칸을 쓰는 코드가 **먼저 배포됐다** — 세우는 손(`storage.js` 의 '
+      + '`CREATE TABLE`/`ALTER`)이 안 돌았거나 이름이 갈렸다(열 이름이 두 벌이던 그 꼴)',
+    볼곳: '`src/storage.js` 의 `CREATE TABLE`·`ALTER TABLE` · 그 이름을 쓰는 질의',
+    다음: '**빈 DB 로 한 번 띄워 본다**(`npm run boot`) — 세우는 손이 안 돌면 거기서 '
+      + '바로 나온다. 라이브는 옛 판이 뜬 채일 수 있으니 판 번호를 먼저 본다',
+    사람: '그 화면이 통째로 「서버에 문제가 생겼어요」가 된다',
+  },
+  {
+    꼴: /Cannot find module|MODULE_NOT_FOUND|ERR_MODULE_NOT_FOUND/i,
+    갈래: '배포에 그 꾸러미가 없다',
+    급함: 1,
+    까닭: '`devDependencies` 에만 있는 것을 운영 코드가 불렀다 · 빌드가 지은 파일을 '
+      + '안 담았다 · 대소문자가 갈렸다(윈도우에서는 되고 Render 의 리눅스에서는 안 된다)',
+    볼곳: '그 줄의 `require` · `backend/package.json` 의 `dependencies` · `render.yaml` 의 `buildCommand`',
+    다음: '**이름을 글자 그대로** `dependencies` 에서 찾는다. 없으면 옮기고, 있으면 '
+      + '대소문자를 본다 — 내 컴퓨터에서만 되는 꼴의 거의 전부가 이것이다',
+    사람: '그 길이 늘 500 이다 (뜨는 중에 났으면 **서버가 아예 안 뜬다**)',
+  },
   {
     꼴: /ECONNREFUSED|ETIMEDOUT|ENOTFOUND|Connection terminated|too many clients/i,
     갈래: 'DB 에 못 닿았다',
