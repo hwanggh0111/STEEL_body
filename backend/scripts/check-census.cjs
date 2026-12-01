@@ -72,11 +72,8 @@ const 옛자 = [
   'check-benchenv.cjs',
   'check-heapcap.cjs',
   'check-join.cjs',
-  'check-owner.cjs',
   'check-pickport.cjs',
-  'check-rate.cjs',
   'check-reminder.cjs',
-  'check-tidy.cjs',
   'check-tokenblock.cjs',
 ];
 
@@ -113,7 +110,14 @@ for (const f of 자들) {
   if (비킴[f]) { 비켠것.push(f); continue; }
   훑는자.push(f);
   // ★ 말머리에 「모집단」이 적힌 `ok(` 줄이 있는가 (주석만으로는 안 된다)
-  const 말한다 = /ok\(\s*'[^']*모집단/.test(글) || /ok\(\s*"[^"]*모집단/.test(글);
+  // ★ **백틱 말머리도 읽는다** (2026-12-01 · 맵시가 잡았다). 이 집은 말머리에 수를
+  // 끼워 넣느라 백틱을 자주 쓴다 — `check-owner` 가 `` ok(`${name.padEnd(16)} …`) `` 로
+  // 적는다. 셋째 갈래가 없어서 맵시가 메운 둘을 **아직 「안 말한다」로 세고 있었다.**
+  // 자가 **제 그물의 구멍으로 거짓 빚을 적는** 꼴이고, 거짓 빚은 다음 사람이 「이 목록은
+  // 못 믿는다」로 읽게 만든다
+  const 말한다 = /ok\(\s*'[^']*모집단/.test(글)
+    || /ok\(\s*"[^"]*모집단/.test(글)
+    || /ok\(\s*`[^`]*모집단/.test(글);
   if (!말한다) 말안함.push(f);
 }
 console.log('       자 ' + 자들.length + '개 · 그중 훑는 자 ' + 훑는자.length + '개'
