@@ -315,7 +315,7 @@ let 모든칸 = [];
   }
   ok('화면 파일이 전부 파싱됐다', 터진것, []);
   // **셈이 0 이면 통과가 아니다** — 자리를 못 찾은 것일 수 있다
-  ok('줄바꿈 통과 그 안의 숫자 칸을 찾았다', [통.length > 0, 모든칸.length > 0], [true, true]);
+  ok('★ 모집단이 살아 있다 (줄바꿈 통과 그 안의 숫자 칸)', [통.length > 0, 모든칸.length > 0], [true, true]);
   console.log('       통 ' + 통.length + '개 · 숫자 칸 ' + 모든칸.length + '곳 — ' + 통.join(' · '));
   ok('통 안의 칸이 모두 바닥을 깔았다 (`flexBasis: stepFloor(n)`)', 바닥없음, []);
   if (바닥없음.length) {

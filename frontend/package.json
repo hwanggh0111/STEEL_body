@@ -127,6 +127,7 @@
     "splash": "node scripts/check-splash.cjs",
     "zoom": "node scripts/check-zoom.cjs",
     "stalechunk": "node scripts/check-stalechunk.cjs",
+    "census": "node scripts/check-census.cjs",
     "aria": "node scripts/check-aria.cjs",
     "afterauth": "node scripts/check-afterauth.cjs",
     "exname": "node scripts/check-exname.cjs",

@@ -54,6 +54,18 @@ const 파일들 = [];
   }
 })(SRC);
 
+// ── ★ **셈 0 은 통과가 아니다 — 모집단을 센다** ── (2026-12-01 · 맵시 · 정석 2차 규칙)
+//
+// 이 자는 「덮개 8 자리가 …」를 **찍기만** 했다. 찍는 것은 **단언이 아니다** —
+// 훑기가 조용히 꺼지면(폴더가 옮겨지거나 `.jsx` 가 아닌 꼴로 바뀌면) `파일들` 이
+// 0개가 되고, 걸린 것도 0개여서 **「전부 통과」로 끝난다.** 아무도 그 수를 안 보면
+// 「볼 것이 없었다」와 「봤는데 깨끗했다」가 같은 글자로 나온다.
+// 규칙은 `check-census` 가 집 전체에 세운다 — 이 자는 **내 자라 먼저 메웠다.**
+const 모집단FAIL = [];
+if (파일들.length <= 40) {
+  모집단FAIL.push(`훑은 jsx 가 ${파일들.length}개다 — 길이 끊겼다 (아래 결과는 눈먼 0 이다)`);
+}
+
 const 걸린것 = [];
 const 통과한것 = [];
 
@@ -90,6 +102,8 @@ const 죽은예외 = Object.keys(덮개아닌것).filter(
 );
 
 console.log('── 가운데 뜨는 덮개가 작은 화면에서 잘리지 않는가 ──\n');
+if (모집단FAIL.length) for (const m of 모집단FAIL) console.log('FAIL ★ 모집단이 죽었다 — ' + m);
+else console.log(`OK   ★ 모집단이 살아 있다 — 훑은 jsx ${파일들.length}개\n`);
 for (const p of 통과한것) console.log(`OK   ${p}`);
 for (const { 상대, 높이묶음, 흐름, 가둠 } of 걸린것) {
   const 빠진것 = [!높이묶음 && 'maxHeight', !흐름 && 'overflow', !가둠 && '탭 가두기']
@@ -102,7 +116,7 @@ if (죽은예외.length) {
 }
 
 console.log('');
-if (걸린것.length || 죽은예외.length) {
+if (걸린것.length || 죽은예외.length || 모집단FAIL.length) {
   console.log('내용이 화면보다 길면 **위아래가 잘린 채 스크롤이 안 되어 단추에 못 닿습니다.**');
   console.log("상자에 `maxHeight: '85vh'` 와 `overflowY: 'auto'` 를 주세요");
   console.log('자판은 `useModalFocus(boxRef, 열림, { onClose })` 로 가둡니다 — Esc · 첫 포커스 ·');
