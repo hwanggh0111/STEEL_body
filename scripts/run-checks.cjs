@@ -42,6 +42,11 @@ const SKIP = {
   'check-loginblock.cjs': '**진짜 서버를 띄운다** — 포트를 쓰므로 따로 돌린다 (`npm run loginblock`)',
   'check-socialblock.cjs': '**진짜 서버를 띄운다** · 제공자를 가짜로 끼운다 — 따로 돌린다 (`npm run socialblock`)',
   'check-csrfhttp.cjs': '**진짜 서버를 띄운다** — 포트를 쓰므로 따로 돌린다 (`npm run csrfhttp`)',
+  // 2026-12-01 · 정석 — 이 자는 **포트 4323 에 배포판 꼴로 서버를 띄운다.** 넣기 전에는
+  // `npm run check` 에서도 돌고 `npm run apis` 에서도 돌아 **두 번** 떴다.
+  // 아래 `따로도는것` 에 걸리므로 묶음 끝에서 「안 돌았다」고 이름이 찍힌다 —
+  // 조용히 빠지는 것이 아니다 (10/28 에 `check-admin-api` 가 그렇게 날마다 안 돌았다)
+  'check-ratestatic.cjs': '**진짜 서버를 띄운다** — 포트를 쓰므로 따로 돌린다 (`npm run ratestatic`)',
 };
 
 // ── ★ **여기 적힌 것을 아무도 안 돌리면 자가 아니다** ── (2026-11-30 · 정석)
@@ -51,7 +56,12 @@ const SKIP = {
 // 살아남은 까닭이 그것이다 — 건너뛴 자는 **누군가 기억해서 손으로 돌려야** 한다.
 // 그래서 **한 줄로 다 돌리는 길**을 둔다: `npm run apis` (backend/package.json).
 // 포트를 쓰므로 묶음에 넣지는 않는다 — 창 셋이 한 트리를 쓴다.
-const 따로도는것 = Object.keys(SKIP).filter((f) => /api|shield|routinerow|block|csrfhttp/.test(f));
+// ★ **이 식에 안 걸리면 그 자는 조용히 빠진다** (2026-12-01 · 정석).
+// `check-ratestatic` 을 SKIP 에 넣자마자 이 식에 안 걸렸다 — 10/28 에
+// `check-admin-api` 가 날마다 안 돌던 그 꼴이 **그 자리에서 다시 났다.**
+// 이름을 하나 더 적는 길은 또 잊는다. 그래서 **SKIP 에 든 것은 전부 「따로 돈다」**로
+// 본다 — SKIP 에 넣는 까닭이 애초에 「따로 돌린다」다. 늘어나도 이 줄은 안 고친다.
+const 따로도는것 = Object.keys(SKIP);
 
 const files = fs.existsSync(DIR)
   ? fs.readdirSync(DIR).filter((f) => /^check-.*\.cjs$/.test(f)).sort()

@@ -83,6 +83,7 @@
     "errorlog": "node scripts/check-errorlog.cjs",
     "triage": "node scripts/check-triage.cjs",
     "mailerr": "node scripts/check-mailerr.cjs",
+    "census": "node scripts/check-census.cjs",
     "benchenv": "node scripts/check-benchenv.cjs",
     "tokenblock": "node scripts/check-tokenblock.cjs",
     "ownrow": "node scripts/check-ownrow.cjs",
