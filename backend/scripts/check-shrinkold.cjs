@@ -140,7 +140,7 @@ const 사진 = (type) => 판읽기().photos.find((p) => p.type === type);
   const 담은것 = 돌린다(['--진짜로']);
   const 되돌릴것 = fs.readdirSync(path.join(ROOT, 'backend')).filter((f) => /^photo-backup-/.test(f));
   for (const f of 되돌릴것) 치울것.push(path.join(ROOT, 'backend', f));
-  ok('★ 되돌릴 파일을 먼저 썼다', 되돌릴것.length, 1);
+  ok('★ 모집단 — 되돌릴 파일을 먼저 썼다 (훑기가 산다)', 되돌릴것.length, 1);
   ok('  그 길을 화면에 적어준다', /되돌리려면/.test(담은것), true);
 
   const 선 = (() => {

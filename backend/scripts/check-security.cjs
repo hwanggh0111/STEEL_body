@@ -315,6 +315,10 @@ console.log('── 우리가 적어달라고 한 글을 막고 있지 않나 �
       else if (/\.jsx?$/.test(e.name)) jsx.push(f);
     }
   })(front);
+  // ★ **모집단** — 아래 「없다」는 **훑은 것이 있을 때만** 뜻이 있다 (2026-12-01 · 벼림 ·
+  // 정석→맵시 넘김). 훑기가 조용히 0개를 돌면 「HTML 로 그리는 자리가 없다」가 **눈먼
+  // 0** 으로 통과한다. 되돌려-FAIL 로는 안 잡히는 자리다 — 되돌려는 글을 직접 먹인다
+  ok('  모집단 — 화면 파일을 몇 개 읽었나', jsx.length > 50, true);
   ok('화면이 글자를 HTML 로 그리지 않는다',
     jsx.filter((f) => fs.readFileSync(f, 'utf-8').includes('dangerouslySetInnerHTML'))
       .map((f) => f.split(path.sep).pop()), []);
@@ -438,16 +442,20 @@ console.log('── 로그아웃이 정말 쿠키를 걷는가 ── (2026-10-2
   // **딴 데서 손으로 지우지 않는다** — 길을 또 적는 자리가 생기면 어긋난다
   const srcDir = path.join(__dirname, '..', 'src');
   const byHand = [];
+  let 읽은서버파일 = 0;
   (function walk(d) {
     for (const n of fs.readdirSync(d)) {
       const f = path.join(d, n);
       if (fs.statSync(f).isDirectory()) walk(f);
       else if (/\.js$/.test(n) && n !== 'tokens.js') {
+        읽은서버파일 += 1;
         const body = fs.readFileSync(f, 'utf-8');
         if (/clearCookie\(\s*'sb_/.test(body)) byHand.push(n);
       }
     }
   })(srcDir);
+  // ★ **모집단** — 위 훑기가 꺼지면 이 「없다」도 눈먼 0 이 된다
+  ok('  모집단 — 서버 파일을 몇 개 읽었나', 읽은서버파일 > 30, true);
   ok('로그인 쿠키를 손으로 지우는 자리가 없다', byHand, []);
 
   // 끊는 자리마다 실제로 부르고 있나 (갱신 겹침 · 재사용 · 만료 · 정지 · 로그아웃 · 계정 삭제)

@@ -169,7 +169,7 @@ const waitFor = (fn, limit = 4000) => new Promise((resolve) => {
   const broken = path.join(ROOT, '.save-check-broken.json');
   fs.writeFileSync(broken, '{"workouts":[{"exer', 'utf-8');
   ok('깨진 파일은 빈 DB 로 시작한다', inFreshProcess(broken, 'd.getWorkouts(1).length'), '0');
-  ok('  깨진 파일은 옆에 치워둔다 (되살릴 수 있게)',
+  ok('  모집단 — 깨진 파일은 옆에 치워둔다 (되살릴 수 있게 · 훑기가 산다)',
     fs.readdirSync(ROOT).filter((f) => f.startsWith('.save-check-broken.json.broken-')).length, 1);
 
   // ── 차례를 색인이 들고 있다 (2026-09-30, `npm run bench` 로 잡았다) ──

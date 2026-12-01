@@ -83,7 +83,7 @@ for (const f of 관리자파일) {
     가림없는길.push(`${f} ${z.법} ${z.길}`);
   }
 }
-ok('관리자 가림을 쓰는 파일을 찾았다', 관리자파일.length > 0, true);
+ok('모집단 — 관리자 가림을 쓰는 파일을 찾았다', 관리자파일.length > 0, true);
 ok('★ 가림 없는 길은 **까닭을 적어둔 것뿐**이다',
   가림없는길.filter((s) => !공개길[s]), []);
 for (const s of 가림없는길) console.log('       공개  ' + s + '\n             ↳ ' + (공개길[s] || '★ 까닭이 안 적혀 있다'));
@@ -107,7 +107,7 @@ for (const f of fs.readdirSync(ROUTES).filter((x) => /\.js$/.test(x)).sort()) {
     남의줄위험.push(`${f} ${z.법} ${z.길}`);
   }
 }
-ok('`:id` 를 받는 길을 찾았다', id길수 > 0, true);
+ok('모집단 — `:id` 를 받는 길을 찾았다', id길수 > 0, true);
 console.log('       ' + id길수 + '개를 깠다');
 ok('★ 남의 줄에 닿을 수 있는 길이 없다', 남의줄위험, []);
 
@@ -140,7 +140,7 @@ let 손수 = 0;
   const 색인 = !색인모름 && /rowsOf\(\s*'[^']+'\s*,\s*userId/.test(t);
   if (!견준다 && !색인 && !더하는손[이름]) 안거르는손.push(이름 + ' (db.js:' + (i + 1) + ')');
 });
-ok('`userId` 를 받는 손을 찾았다', 손수 > 0, true);
+ok('모집단 — `userId` 를 받는 손을 찾았다', 손수 > 0, true);
 console.log('       ' + 손수 + '개를 깠다');
 ok('★ 그 `userId` 를 버리는 손이 없다', 안거르는손, []);
 for (const [이름, 까닭] of Object.entries(더하는손)) console.log('       비킴  ' + 이름 + '  ↳ ' + 까닭);

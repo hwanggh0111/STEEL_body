@@ -138,7 +138,7 @@ console.log('── 깨진 파일을 덮어쓰지 않는가 ── (2026-09-19 �
     ok('치운 이름에 시각이 들어간다', /broken-\d{4}-\d{2}-\d{2}T/.test(이름들[0] || ''), true);
     ok('  두 번째 사고가 첫 번째를 안 덮는다 (이름이 다르다)', 이름들[0] !== 이름들[1], true);
     const 남은것 = fs.readdirSync(터).filter((f) => f.includes('.broken-'));
-    ok('  깨진 글자가 둘 다 남아 있다', 남은것.length, 2);
+    ok('  모집단 — 깨진 글자가 둘 다 남아 있다 (훑기가 산다)', 남은것.length, 2);
     fs.rmSync(터, { recursive: true, force: true });
   }
 }

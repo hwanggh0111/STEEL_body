@@ -43,6 +43,12 @@ function walk(dir, out = []) {
 const ROOT = path.join(__dirname, '..', '..');
 const back = walk(path.join(ROOT, 'backend', 'src'));
 const front = walk(path.join(ROOT, 'frontend', 'src'));
+// ★ **모집단** — 아래 「어긋난 자리 없다」는 **훑은 것이 있을 때만** 뜻이 있다
+// (2026-12-01 · 벼림 · 정석→맵시 넘김). `walk` 는 자리가 없으면 **빈 배열을 돌려준다**
+// (`if (!fs.existsSync(dir)) return out`) — 자리 이름이 바뀌면 조용히 0개가 되고
+// 「어긋난 것 없음」이 **눈먼 0** 으로 통과한다. 되돌려-FAIL 로는 안 잡힌다
+ok('모집단 — 서버·화면 파일을 몇 개 읽었나', [back.length > 30, front.length > 50], [true, true]);
+console.log('       서버 ' + back.length + '개 · 화면 ' + front.length + '개');
 
 // `const NAME = 12;` · `const NAME = 2 * 1024 * 1024;` 처럼 **셈으로 적힌 숫자**만 모은다.
 // 글자와 목록은 뜻이 갈리는 일이 많아 여기서 보지 않는다 (이름표는 `check-data` 가 본다)

@@ -93,10 +93,16 @@ ok('인바디 대체 날짜도 서울 기준이다', /seoulDay\(Date\.now\(\)\)/
 // 코드에도 남지 않게 본다 — 라우트에서 UTC 로 오늘을 만드는 자리가 다시 생기면 잡는다.
 // `new Date().toISOString()` 을 통째로 쓰는 것(시각)은 괜찮다 — **날짜만 자르는 것**이 문제다
 const utcToday = [];
+let 읽은라우트 = 0;
 for (const f of fs.readdirSync(path.join(__dirname, '../src/routes'))) {
   if (!f.endsWith('.js')) continue;
+  읽은라우트 += 1;
   if (/new Date\(\)\.toISOString\(\)\s*\.(slice\(0,\s*10\)|split\('T'\)\[0\])/.test(read(f))) utcToday.push(f);
 }
+// ★ **모집단** — 아래 「없다」는 **읽은 것이 있을 때만** 뜻이 있다 (2026-12-01 · 벼림 ·
+// 정석→맵시 넘김). 자리 이름이 바뀌면 0개를 돌고 「UTC 로 오늘을 만드는 자리 없다」가
+// **눈먼 0** 으로 통과한다 — 그 뒤로 새로 생기는 자리를 영영 안 본다
+ok('모집단 — 라우트를 몇 개 읽었나', 읽은라우트 > 10, true);
 ok('라우트에서 UTC 로 오늘을 만드는 자리', utcToday, []);
 
 console.log('');

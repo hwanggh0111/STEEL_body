@@ -85,7 +85,11 @@ console.log('── 화면에 적힌 이름표와 같은가 ── (2026-10-21)'
   const path = require('path');
   const dir = path.join(__dirname, '..', '..', 'frontend', 'src', 'components', 'measure');
   const seen = [];
-  for (const f of fs.readdirSync(dir).filter((n) => /Section\.jsx$/.test(n))) {
+  const 칸파일 = fs.readdirSync(dir).filter((n) => /Section\.jsx$/.test(n));
+  // ★ **모집단** — 아래 「어긋난 것 없다」는 훑은 것이 있을 때만 뜻이 있다
+  // (2026-12-01 · 벼림). 파일 이름 꼴이 바뀌면 0개가 되고 **눈먼 0** 으로 통과한다
+  ok('모집단 — 칸 파일(`*Section.jsx`)을 몇 개 읽었나', 칸파일.length >= 3, true);
+  for (const f of 칸파일) {
     const src = fs.readFileSync(path.join(dir, f), 'utf-8');
     const re = /\{\s*key:\s*'([a-z0-9_]+)'\s*,\s*label:\s*'([^']+)'/g;
     let m;
