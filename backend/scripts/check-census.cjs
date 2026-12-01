@@ -23,10 +23,20 @@
 //
 // ── 무엇을 「훑는 자」로 보나 ──
 //
-// `readdirSync` 가 있다고 훑는 자가 아니다 — **찌꺼기를 치우는 자**도 그것을 쓴다
-// (`check-abuse` 가 `.abuse-check*` 를 지운다). 그래서 **모아서 쓰는지**로 가른다:
-// 읽은 목록을 `push`/`filter`/`map` 으로 **모으는 자**만 센다. 그 축을 처음에 「글자로
-// 긁어 세는」 쪽으로 잡았다가 거짓을 봤다(정석의 그 교훈) — 여기 그 까닭을 적어 둔다.
+// **찾은 것을 읽는가** — `readdirSync` + `readFileSync` 다. 맵시의 축이고, 내가 처음에
+// 좁게(`readdirSync` 바로 옆에서 `.push(`·`.filter(`·`.map(` 하는 꼴) 잡았다가 **틀린
+// 쪽으로 틀렸다.** 좁은 축으로 세니 15개였는데, 넓은 축에서는 **23개**다. 샌 일곱은 —
+//
+//     check-bcrypt · check-join · check-reminder · check-tokenblock ·
+//     check-heapcap · check-pickport  (그리고 치우는 자 check-abuse)
+//
+// 전부 **진짜로 훑고 읽는 자**였다. 모으는 자리가 `readdirSync` 와 **다른 문장**에 있으면
+// (`훑(dir)` 꼴 · `walk` 꼴) 좁은 축이 못 본다.
+//
+// ★ 까닭을 적어 둔다 — **축은 헐거운 쪽으로 틀려야 한다.** 헐거우면 치우는 자가 빚
+// 목록에 들어오는 것뿐이고(아래 `비킴` 에 까닭 적고 빼면 된다), **좁으면 진짜 훑는 자가
+// 그물 밖으로 샌다** — 그게 이 자를 만들게 한 **바로 그 사고**다. (2026-12-01 · 맵시가
+// 근거 둘로 잡아줬고 내가 일곱을 읽어 확인했다)
 //
 // ── 「말한다」는 무엇인가 ──
 //
@@ -58,28 +68,35 @@ const ok = (name, got, want) => {
  * 선은 **낮게** 둔다. 파일이 줄어서 우는 것이 아니라 **훑기가 죽어서** 울게 하는 자리다.
  */
 const 옛자 = [
-  'check-api.cjs',
+  'check-bcrypt.cjs',
   'check-benchenv.cjs',
-  'check-gate.cjs',
+  'check-heapcap.cjs',
+  'check-join.cjs',
   'check-owner.cjs',
+  'check-pickport.cjs',
   'check-rate.cjs',
+  'check-reminder.cjs',
   'check-tidy.cjs',
+  'check-tokenblock.cjs',
 ];
 
-/** 폴더를 읽고 **모아서 쓰는** 자인가 — 찌꺼기 치우기(`unlinkSync`)만 하는 자는 뺀다 */
+/** 폴더를 훑고 **찾은 것을 읽는** 자인가 (위 머리글의 그 축) */
 function 훑는자인가(글) {
-  if (!/readdirSync|readdir\(/.test(글)) return false;
-  const 줄들 = 글.split('\n');
-  for (let i = 0; i < 줄들.length; i += 1) {
-    if (!/readdirSync|readdir\(/.test(줄들[i])) continue;
-    // 그 자리에서 바로 모으는 꼴 (`.filter(…)` · `.map(…)`)
-    if (/readdirSync\([^)]*\)\s*\.\s*(filter|map)/.test(줄들[i])) return true;
-    // 또는 아래 여섯 줄 안에서 모으는 꼴 (`out.push(…)` · `jsx.push(…)`)
-    const 뒤 = 줄들.slice(i + 1, i + 7).join('\n');
-    if (/\.push\(/.test(뒤)) return true;
-  }
-  return false;
+  return /readdirSync|readdir\(/.test(글) && /readFileSync/.test(글);
 }
+
+/**
+ * ── **훑지만 모집단이 뜻 없는 자 — 까닭 적고 비킨다** ──
+ *
+ * 위 축은 **헐거운 쪽으로** 틀린다(머리글의 그 까닭). 그래서 「훑기는 하지만 센 수가
+ * 뜻을 갖지 않는」 자가 들어온다 — 그때 **까닭을 적어** 여기 둔다. 빚이 아니다.
+ * ★ 비켜 적는 줄은 **받아 보고** 적는다 — 정석이 같은 날 비킴 목록에 「공개여도 된다」를
+ *   적었다가, 받아 보니 **401** 이어서 **지켜지는 자리를 자가 안 보게** 만들고 있었다.
+ */
+const 비킴 = {
+  'check-abuse.cjs': '폴더를 읽는 것은 **제 찌꺼기(`.abuse-check*`)를 지우려는 것**이고, '
+    + '판정은 전부 손을 직접 불러서 한다 — 훑은 수가 뜻을 갖는 자리가 없다',
+};
 
 const 자들 = fs.readdirSync(자리).filter((f) => /^check-.*\.cjs$/.test(f)).sort();
 // ★ 이 자도 훑는 자다 — 제 모집단을 먼저 말한다 (제 규칙을 제가 지킨다)
@@ -87,11 +104,13 @@ ok('모집단 — 자를 몇 개 읽었나', 자들.length > 50, true);
 
 const 훑는자 = [];
 const 말안함 = [];
+const 비켠것 = [];
 for (const f of 자들) {
   if (f === 'check-census.cjs') continue;         // 제 자신은 위에서 이미 말했다
   let 글 = '';
   try { 글 = fs.readFileSync(path.join(자리, f), 'utf-8'); } catch { continue; }
   if (!훑는자인가(글)) continue;
+  if (비킴[f]) { 비켠것.push(f); continue; }
   훑는자.push(f);
   // ★ 말머리에 「모집단」이 적힌 `ok(` 줄이 있는가 (주석만으로는 안 된다)
   const 말한다 = /ok\(\s*'[^']*모집단/.test(글) || /ok\(\s*"[^"]*모집단/.test(글);
@@ -117,6 +136,14 @@ ok('빚 목록에 훑지 않는 자가 끼어 있지 않다', 옛자.filter((f) 
 
 // ── ⑷ 수는 줄기만 한다 ─────────────────────────────────────────────────────
 ok('모집단을 말하지 않는 자가 옛 목록보다 많지 않다', 말안함.length <= 옛자.length, true);
+
+// ── ⑸ 비킨 자가 **아직 그 자리에 있고, 빚 목록과 겹치지 않는가** ────────────
+//
+// 비킴은 **까닭이 붙은 면제**다. 없어진 파일을 비켜 두면 다음 사람이 「면제가 하나 있다」로
+// 읽고, 빚 목록과 겹치면 **둘 중 하나는 거짓**이다
+ok('비킨 자가 아직 있다', Object.keys(비킴).filter((f) => !자들.includes(f)), []);
+ok('  비킨 자가 빚 목록에 겹쳐 있지 않다', Object.keys(비킴).filter((f) => 옛자.includes(f)), []);
+if (비켠것.length) console.log('       비킴: ' + 비켠것.join(' '));
 
 console.log('');
 if (bad === 0) {
