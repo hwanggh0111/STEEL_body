@@ -104,16 +104,31 @@ const 박힌수 = (덩, 이름) => {
 const 난것 = [];
 const 비킨것 = [];
 
+// ── ★ **셈 0 은 통과가 아니다 — 모집단을 센다** ── (2026-12-01 · 정석)
+//
+// 이 자의 네 절이 전부 `→ []` 만 찍고 **몇 자리를 봤는지**를 안 말했다. 식이 조용히
+// 꺼지면(파일 꼴이 바뀌어 `style={{` 를 못 찾거나, 길이 바뀌어 훑기가 0개를 돌거나)
+// **출력이 글자 하나 다르지 않다** — `[]` 이고 통과다.
+//
+// `--되돌려` 는 이 구멍을 막지 못한다. 그쪽은 **글을 직접 먹이므로** 훑기가 0개를
+// 돌아도 멀쩡히 통과한다. 즉 식은 지켜지는데 **모집단은 안 지켜진다.**
+//
+// 그래서 본 것을 센다. 수는 **지금보다 크게 줄면 울리게** 잡는다 — 정확한 수를
+// 박으면 화면이 하나 늘 때마다 자가 울어 사람이 수를 올리는 일만 하게 된다.
+const 센것 = { 파일: 0, 칸: 0 };
+
 const 훑기 = (dir) => {
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, f.name);
     if (f.isDirectory()) { 훑기(full); continue; }
     if (!/[.]jsx$/.test(f.name)) continue;
+    센것.파일 += 1;
     const 글 = fs.readFileSync(full, 'utf8');
     const 이름 = path.relative(ROOT, full).split(path.sep).join('/');
     for (const m of 글.matchAll(/style=\{\{/g)) {
       const 덩 = 덩이(글, m.index + 7);
       if (!덩) continue;
+      센것.칸 += 1;
       const 글자 = 박힌수(덩, 'fontSize');
       if (!글자) continue;                 // 글자가 없는 칸은 넘칠 글자도 없다
       const 높이 = 박힌수(덩, 'height');
@@ -140,6 +155,9 @@ const 훑기 = (dir) => {
 
 console.log('── 글자를 200% 로 키우면 그릇을 넘는 칸 ──');
 훑기(SRC);
+// ★ 모집단이 살아 있는가 — 이것이 먼저다. 0 이면 아래 `[]` 는 **눈먼 0** 이다
+ok('★ 모집단이 살아 있다 (jsx 파일 · `style={{` 칸)', 센것.파일 > 40 && 센것.칸 > 300, true);
+console.log(`       본 것: jsx ${센것.파일}개 · \`style={{\` 칸 ${센것.칸}곳`);
 ok('px 로 박힌 그릇 안에서 글자가 넘치는 자리', 난것, []);
 console.log('     ↑ 걸리면 `width: 16` 을 **`max(16px, 1.45em)`** 꼴로 바꾼다 —');
 console.log('       작은 글자에서는 px 가 이기고(꼴·닿는 자리), 키우면 em 이 이겨 같이 자란다');
