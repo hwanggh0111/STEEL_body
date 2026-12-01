@@ -60,17 +60,29 @@ const path = require('path');
 
 /** 주석을 걷는다 — 머리글에 `readdirSync` 를 적어둔 자가 많다 (이 파일이 그렇다) */
 function 알맹이(글) {
+  // ★ **줄 주석을 먼저 걷는다** (2026-12-01 · 벼림 — 내 `check-import` 가 거짓 빚으로
+  // 걸려서 찾았다). `//` 주석 안에 `/*` 가 드는 일이 있다 — 경로를 적을 때다:
+  //
+  //     // (`components/measure/*Section.jsx` 의 `SIZE_FIELDS` …)
+  //
+  // 덩이 주석을 먼저 걷으면 그 `/*` 가 **덩이 주석의 시작으로 읽히고**, 닫는 `*/` 가
+  // 없으면 아래 `break` 가 **그 자리부터 파일 끝까지 버린다.** 그러면 뒤에 있는
+  // `ok('모집단 …')` 줄이 사라져 **갚은 자가 「안 말한다」로 적힌다**(거짓 빚). 더 나쁜
+  // 쪽으로도 틀린다 — 뒤쪽 알맹이를 못 보니 **진짜 빠진 것도 못 본다.**
+  const 줄걷힌 = 글.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
   let 밖 = '';
   let i = 0;
   for (;;) {
-    const a = 글.indexOf('/*', i);
-    if (a < 0) { 밖 += 글.slice(i); break; }
-    밖 += 글.slice(i, a);
-    const b = 글.indexOf('*/', a + 2);
-    if (b < 0) break;
+    const a = 줄걷힌.indexOf('/*', i);
+    if (a < 0) { 밖 += 줄걷힌.slice(i); break; }
+    밖 += 줄걷힌.slice(i, a);
+    const b = 줄걷힌.indexOf('*/', a + 2);
+    // ★ 닫는 짝이 없으면 **남은 것을 버리지 않고 그대로 든다.** 글 안에 든 `/*`
+    // (정규식·글자)일 수 있고, 버리면 **안 본 자리를 「없다」로 적는** 그 사고가 된다
+    if (b < 0) { 밖 += 줄걷힌.slice(a); break; }
     i = b + 2;
   }
-  return 밖.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+  return 밖;
 }
 
 /** 폴더를 훑고 **찾은 것을 읽는** 자인가 (위 머리글의 그 축) */
@@ -152,6 +164,9 @@ const 되돌림꼴 = {
   백틱: 'const fs=require(\'fs\');fs.readdirSync(d);fs.readFileSync(f);ok(`★ 모집단 — 읽은 것 ${센것}개`, 센것 > 30, true);',
   주석에만: '// ok(\'★ 모집단이 살아 있다\', 센것 > 30, true) 라고 적어만 뒀다\nconst fs=require(\'fs\');fs.readdirSync(d);fs.readFileSync(f);ok(\'없다\', 난것, []);',
   안읽는자: "const fs=require('fs');for(const n of fs.readdirSync(d)) fs.unlinkSync(n);ok('없다', 난것, []);",
+  // ★ 줄 주석 속 `/*` 뒤에 모집단 줄이 오는 꼴 — **조용해야 한다**(갚은 자다).
+  // 걷는 순서를 되돌리면 이 줄이 통째로 먹혀 **거짓 빚**이 된다 (2026-12-01 · 벼림)
+  줄주석속덩이시작: "// 경로: components/measure/*Section.jsx 를 본다\nconst fs=require('fs');fs.readdirSync(d);fs.readFileSync(f);ok('모집단 — 읽은 것', 센것 > 3, true);",
 };
 
 module.exports = {
