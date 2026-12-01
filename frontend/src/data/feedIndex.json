@@ -1,6 +1,6 @@
 {
   "note": "뽑아 적은 파일이다. 손으로 고치지 않는다 — notices.json 에서 고치고 `npm run feed`. 본문(detail)은 public/feed-detail.json 에 따로 있고 화면이 펼칠 때 받는다.",
-  "detailVersion": "63d2cb4ff8",
+  "detailVersion": "277b3c3523",
   "items": [
     {
       "key": "n-2026-11-30-map",
@@ -506,6 +506,14 @@
       "date": "2026-08-20",
       "text": "이 목록은 이제 자동으로 채워집니다",
       "notice": true,
+      "has": true
+    },
+    {
+      "key": "9469a5a",
+      "date": "2026-12-01",
+      "text": "내가 새 자리를 만들어 「자 고침이 공지함에 오르는」 구멍을 네 번째로 열었다 + UI 갈래 빚 여섯을 갚는다 (맵시)",
+      "label": "고침",
+      "scope": "공지",
       "has": true
     },
     {
@@ -1136,14 +1144,6 @@
       "text": "내보낸 파일을 다시 넣으면 「한쪽씩 적은 것」이 조용히 사라졌다",
       "label": "고침",
       "scope": "중대",
-      "has": true
-    },
-    {
-      "key": "8b484b0",
-      "date": "2026-11-24",
-      "text": "Esc 한 번에 두 층이 닫히는 자리 둘 + 겹침을 재는 자 · 꼴로 보던 자 하나",
-      "label": "고침",
-      "scope": "2차",
       "has": true
     }
   ]
