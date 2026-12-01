@@ -129,7 +129,9 @@ console.log(`   문 있는 길 ${gated} · 그중 관리자 전용 ${adminOnly} 
 // 그 길은 검사받지 않은 채로 남는다 (`check-owner` 가 그렇게 샜던 자리다)
 ok(`잡은 길 = 적힌 길 (${rows.length} / ${declared.length})`, rows.length === declared.length);
 // **빈 손으로 통과하지 않는다** — 길을 하나도 못 찾았는데 「전부 통과」면 거짓이다
-ok('재고 있는 길이 있다 (100개 이상)', rows.length >= 100, String(rows.length));
+// 말머리에 **「모집단」**을 적는다 — `check-census` 가 이 낱말로 알아보고, 사람도
+// 출력에서 그 줄이 무엇인지 바로 본다 (12/1 에 선 규칙)
+ok('★ 모집단이 살아 있다 — 재고 있는 길 (100개 이상)', rows.length >= 100, String(rows.length));
 // 관리자 전용 길이 **한 자리에서** 걸리는가 — 보안 라우트는 전부 그래야 한다
 const sec = rows.filter((r) => r.name === 'security');
 ok(`보안 라우트는 전부 관리자 전용 (${sec.filter((r) => r.admin).length}/${sec.length})`,

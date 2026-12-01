@@ -172,7 +172,14 @@ console.log('\n── 4-2. 말하는 규칙이 **실제로 도는가** ── (2
     return out;
   };
   const srcDir = path2.join(__dirname, '..', 'src');
-  const guard = walk(srcDir).map((p) => fs2.readFileSync(p, 'utf-8')).join('\n');
+  const 서버파일 = walk(srcDir);
+  // ★ **모집단을 먼저 센다** (2026-12-01 · 맵시 · `check-census` 규칙).
+  // 아래 「사다리마다 거는 함수가 불리는지」는 `guard` 가 **빈 글자면 전부 FAIL** 로
+  // 가므로 눈먼 통과는 아니다. 다만 거꾸로 **`src` 가 옮겨져 0개가 되면** 그 FAIL 을
+  // 보고 사람이 사다리를 의심한다 — **까닭을 틀린 데서 찾게 만드는 0** 이다.
+  // 수를 먼저 말하면 그 자리에서 길이 끊긴 것이 보인다. 선은 낮게 둔다
+  ok(`★ 모집단이 살아 있다 — 읽은 서버 파일 ${서버파일.length}개`, 서버파일.length > 20, true);
+  const guard = 서버파일.map((p) => fs2.readFileSync(p, 'utf-8')).join('\n');
   // 규칙 목록이 말하는 사다리마다 **그것을 실제로 거는 함수가 불리는지** 본다
   const 사다리 = [
     ['너무 잦은 요청', 'checkRequestRate('],

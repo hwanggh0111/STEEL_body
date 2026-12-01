@@ -47,13 +47,23 @@ const DIRS = ['', 'backend', 'backend/scripts', 'frontend', 'frontend/scripts'];
 
 console.log('── 작업 트리에 남은 임시 DB ──');
 const left = [];
+// ★ **모집단을 센다** (2026-12-01 · 맵시 · `check-census` 규칙).
+// 이 자리는 **「없다」를 말하는 자**라서 눈먼 0 이 가장 조용하다 — 폴더가 옮겨지면
+// `existsSync` 갈래로 **전부 건너뛰고** `left` 가 비어 「찌꺼기 없다」로 통과한다.
+// 그래서 **본 폴더 수와 본 이름 수**를 먼저 말한다
+let 본폴더 = 0;
+let 본이름 = 0;
 for (const d of DIRS) {
   const dir = path.join(ROOT, d);
   if (!fs.existsSync(dir)) continue;
+  본폴더 += 1;
   for (const name of fs.readdirSync(dir)) {
+    본이름 += 1;
     if (TEMP.test(name)) left.push(path.posix.join(d || '.', name));
   }
 }
+ok(`★ 모집단이 살아 있다 — 본 폴더 ${본폴더}/${DIRS.length}개 · 본 이름 ${본이름}개`,
+  본폴더 === DIRS.length && 본이름 > 30, true);
 ok('검사가 쓰고 간 임시 DB 가 없다', left, []);
 if (left.length) {
   console.log('     ↑ 이 파일을 만든 검사가 끝에서 안 지웠다. 지우는 줄이 있는데도');
@@ -134,7 +144,8 @@ console.log('── 임시 DB 를 쓰는 자가 치우는 손을 걸었는가 �
     if (!코드.includes("_tmpdb.cjs")) 빠진것.push(name);
   }
   // **0건은 통과가 아니다** — 찾는 꼴이 어긋나면 조용히 다 지나간다
-  ok('트리 안에 임시 DB 를 두는 자를 찾았다 (스물은 넘는다)', 센것 > 20, true);
+  // 말머리에 **「모집단」**을 적는다 — `check-census` 가 이 낱말로 알아본다 (12/1 규칙)
+  ok('★ 모집단이 살아 있다 — 트리 안에 임시 DB 를 두는 자 (스물은 넘는다)', 센것 > 20, true);
   ok('★ 그 자들이 전부 공용 손을 걸었다', 빠진것, []);
   if (빠진것.length) {
     console.log('     ↑ 그 자가 끝내도(또는 끊겨도) `.writing` 이 트리에 남는다.');

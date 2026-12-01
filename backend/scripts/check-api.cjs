@@ -49,8 +49,14 @@ const normCall = (s) => s
 const normRoute = (s) => s.replace(/\/+$/, '');
 
 // ── 앱이 부르는 것 ──
+//
+// ★ **모집단을 먼저 센다** (2026-12-01 · 맵시 · `check-census` 규칙).
+// `walk` 는 자리가 없으면 **빈 배열을 조용히 돌려준다**(`existsSync` 갈래). 그러면
+// `calls` 가 비고, 아래 「앱이 부르는데 서버에 없는 것」이 **0건으로 통과**한다 —
+// 「볼 것이 없었다」와 「봤는데 깨끗했다」가 같은 글자가 된다
+const 화면파일 = walk(FRONT);
 const calls = new Map();
-for (const f of walk(FRONT)) {
+for (const f of 화면파일) {
   const src = fs.readFileSync(f, 'utf-8');
   for (const m of src.matchAll(/client\.(get|post|put|patch|delete)\s*\(\s*[`'"]([^`'"]+)[`'"]/g)) {
     const key = m[1].toUpperCase() + ' ' + normCall(m[2]);
@@ -95,6 +101,10 @@ const matchRoute = (call) => {
 };
 
 console.log('앱이 부르는 길 ' + calls.size + '개 · 서버가 가진 길 ' + routes.size + '개');
+// 찍기만 하면 아무도 그 수를 안 본다 — **단언한다**. 선은 낮게 둔다(화면이 하나
+// 늘 때마다 사람이 수를 올리는 일만 하게 되면 그 자가 미움받고 꺼진다)
+ok('★ 모집단이 살아 있다 (화면 파일 · 부르는 길 · 서버 길)',
+  화면파일.length > 50 && calls.size > 20 && routes.size > 20, true);
 console.log('');
 console.log('── 앱이 부르는데 서버에 없는 길 ──');
 const missing = [...calls].filter(([c]) => !matchRoute(c)).map(([c, w]) => c + ' ← ' + [...w].join(', '));
