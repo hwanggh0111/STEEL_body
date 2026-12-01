@@ -61,10 +61,15 @@ const 파일들 = [];
 // 0개가 되고, 걸린 것도 0개여서 **「전부 통과」로 끝난다.** 아무도 그 수를 안 보면
 // 「볼 것이 없었다」와 「봤는데 깨끗했다」가 같은 글자로 나온다.
 // 규칙은 `check-census` 가 집 전체에 세운다 — 이 자는 **내 자라 먼저 메웠다.**
+// ★ 이 자는 OK/FAIL 을 손으로 찍는 꼴이라 `ok` 손이 없었다. **집 말투에 맞춘다** —
+// `check-census` 의 몸통은 「말머리에 「모집단」이 적힌 `ok(` 줄」을 본다. 그 규칙에
+// 예외를 늘리는 대신 **이 자가 집 말투를 쓰게** 하는 것이 맞다 (12/1 · 맵시)
 const 모집단FAIL = [];
-if (파일들.length <= 40) {
-  모집단FAIL.push(`훑은 jsx 가 ${파일들.length}개다 — 길이 끊겼다 (아래 결과는 눈먼 0 이다)`);
-}
+const ok = (name, got, want) => {
+  if (JSON.stringify(got) === JSON.stringify(want)) return;
+  모집단FAIL.push(name);
+};
+ok(`★ 모집단이 살아 있다 — 훑은 jsx ${파일들.length}개`, 파일들.length > 40, true);
 
 const 걸린것 = [];
 const 통과한것 = [];
@@ -102,7 +107,7 @@ const 죽은예외 = Object.keys(덮개아닌것).filter(
 );
 
 console.log('── 가운데 뜨는 덮개가 작은 화면에서 잘리지 않는가 ──\n');
-if (모집단FAIL.length) for (const m of 모집단FAIL) console.log('FAIL ★ 모집단이 죽었다 — ' + m);
+if (모집단FAIL.length) for (const m of 모집단FAIL) console.log('FAIL ' + m + ' ← 길이 끊겼다 (아래 결과는 눈먼 0 이다)');
 else console.log(`OK   ★ 모집단이 살아 있다 — 훑은 jsx ${파일들.length}개\n`);
 for (const p of 통과한것) console.log(`OK   ${p}`);
 for (const { 상대, 높이묶음, 흐름, 가둠 } of 걸린것) {
