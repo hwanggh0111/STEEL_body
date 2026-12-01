@@ -62,11 +62,34 @@ const ms = (fn, times = 1) => {
 const say = (label, value, unit = 'ms') =>
   console.log('  ' + label.padEnd(46, ' ') + String(typeof value === 'number' ? value.toFixed(3) : value).padStart(10) + ' ' + unit);
 
+// ── ★ **라이브 뚜껑을 베끼지 않는다 — `render.yaml` 에서 읽는다** ── (2026-12-01 · 정석)
+//
+// 11/30 에 이 줄이 「서버는 **256** 으로 뜬다」고 적었고, 같은 날 라이브 뚜껑이
+// **320** 으로 올랐다(`8438b76`). 이 자는 `NODE_ENV` 는 라이브를 베끼게 고쳐졌는데
+// (`000f875`) **뚜껑은 글자로 남아** 바로 다음 날 틀린 말을 하고 있었다.
+//
+// 그리고 더 큰 것 — 이 자는 **제 기계의 뚜껑**(보통 4GB 넘는다)으로 돈다. 라이브는
+// 320MB 다. 그러니 아래 「힙 쓰는 중」 수는 **라이브의 힙 거동이 아니다**(뚜껑이
+// 열 배 넘게 크면 GC 가 다르게 움직인다). 그것을 **머리에 적어 말한다** — 안 적으면
+// 다음 사람이 이 수로 라이브의 힙을 판단한다.
+const 라이브뚜껑 = (() => {
+  try {
+    const yaml = fs.readFileSync(path.join(__dirname, '..', '..', 'render.yaml'), 'utf8');
+    const 줄 = (/^\s*startCommand:\s*(.+)$/m.exec(yaml) || [])[1] || '';
+    const m = /--max-old-space-size=(\d+)/.exec(줄);
+    return m ? Number(m[1]) : null;
+  } catch { return null; }
+})();
+const 이자뚜껑 = Math.round(require('v8').getHeapStatistics().heap_size_limit / 1048576);
+
 // **어느 조건으로 쟀는지 먼저 말한다** — 안 적으면 다음 사람이 또 모른다 (11/30)
 console.log(`── 조건: NODE_ENV=${process.env.NODE_ENV}`
   + (process.env.NODE_ENV === 'production' ? ' (라이브와 같다 — 들여쓰기 없음)' : ' ★ 라이브와 다르다')
-  + ` · 힙 뚜껑 ${Math.round(require('v8').getHeapStatistics().heap_size_limit / 1048576)}MB`
-  + ' (서버는 256 으로 뜬다) ──');
+  + ` · 힙 뚜껑 ${이자뚜껑}MB`
+  + (라이브뚜껑 == null ? ' (★ render.yaml 에서 라이브 뚜껑을 못 읽었다)'
+    : 라이브뚜껑 === 이자뚜껑 ? ` (라이브와 같다)`
+      : ` ★ 라이브는 ${라이브뚜껑}MB — 아래 힙 수는 라이브의 힙 거동이 아니다`)
+  + ' ──');
 console.log(`── 만든다 (사람 ${PEOPLE}명 · ${YEARS}년치 · 하루 ${PER_DAY}줄) ──`);
 const made = ms(() => {
   for (let p = 1; p <= PEOPLE; p++) {
@@ -114,7 +137,7 @@ say('파일 크기', (size / 1048576).toFixed(2), 'MB');
   const m = process.memoryUsage();
   say('메모리 (rss)', (m.rss / 1048576).toFixed(1), 'MB');
   say('  힙 쓰는 중 / 힙 잡아둔 것', `${(m.heapUsed / 1048576).toFixed(1)} / ${(m.heapTotal / 1048576).toFixed(1)}`, 'MB');
-  say('  힙 뚜껑 (서버는 256으로 뜬다)', (require('v8').getHeapStatistics().heap_size_limit / 1048576).toFixed(0), 'MB');
+  say(`  힙 뚜껑 (라이브는 ${라이브뚜껑 == null ? '?' : 라이브뚜껑})`, 이자뚜껑.toFixed(0), 'MB');
 }
 
 console.log('');

@@ -21,7 +21,17 @@ const zlib = require('zlib');
 const TMP = path.join(__dirname, '.bench-http.json');
 process.env.DB_FILE = TMP;
 process.env.JWT_SECRET = 'bench-http-' + 'x'.repeat(30);
-process.env.NODE_ENV = 'test';
+// ── ★ **라이브 조건이 기본이다** ── (2026-12-01 · 정석)
+//
+// 여태 `'test'` 였다. 그 한 글자에 **라이브에서만 도는 길이 통째로 꺼진다** —
+// `preCompressed`(`index.js:571`) 와 라우트 폴백의 압축 길이 `NODE_ENV !==
+// 'production'` 이면 `return next()` 로 빠지고, 정적 `Cache-Control` 도
+// `no-cache`/`maxAge:0` 으로 갈리고(`607`·`625`), `db.js:619` 의 `INDENT` 가 2칸을
+// 넣는다. **몸통이 몇 바이트이고 몇 ms 인가를 재는 자**가 그 조건에서 쟀다 —
+// 11/30 의 `000f875`(`bench.cjs`)와 **같은 류**이고, 그때 `bench.cjs` 한 장만 고쳤다.
+//
+// 밖에서 준 값은 그대로 쓴다 — 개발 조건으로도 볼 수 있어야 한다.
+process.env.NODE_ENV = process.env.NODE_ENV || 'production';
 for (const f of [TMP, TMP.replace(/\.json$/, '.photos.json')]) {
   if (fs.existsSync(f)) fs.unlinkSync(f);
 }
@@ -84,8 +94,29 @@ const rows = db.getWorkouts(me.id).length;
 const app = express();
 app.use(express.json({ limit: '3mb' }));
 app.use(require('cookie-parser')());
-// 서버와 **같은 세기**로 눌러야 재는 값이 맞는다 (`src/index.js` — 2026-10-24 에 3)
-app.use(compression({ threshold: 1024, level: 5 }));
+// ── ★ **누르는 세기를 베끼지 않는다 — `index.js` 에서 읽는다** ── (2026-12-01 · 정석)
+//
+// 윗 주석은 「서버와 **같은 세기**(2026-10-24 에 **3**)」라고 적혀 있었고, 코드는
+// **5** 였고, 라이브는 **1** 이었다(`index.js:130`). **셋이 다 달랐다.** 압축 세기는
+// 몸통 바이트와 ms 를 **둘 다** 움직이는 값이라, 이 자가 내놓는 수 전부가 틀린
+// 조건에서 나온 것이었다. 수를 베끼면 반드시 어긋난다(이 집이 10/22 에 세운 자).
+//
+// 그래서 **`index.js` 의 `compression({…})` 에서 읽는다.** 못 읽으면 멈춘다 —
+// 옛 수로 조용히 재는 것이 더 나쁘다.
+const 누름 = (() => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.js'), 'utf8');
+  const 덩이 = /app\.use\(compression\(\{([\s\S]*?)\}\)\)/.exec(src);
+  const level = 덩이 && /level:\s*(\d+)/.exec(덩이[1]);
+  const threshold = 덩이 && /threshold:\s*(\d+)/.exec(덩이[1]);
+  if (!level || !threshold) {
+    console.error('[bench-http] src/index.js 의 compression 설정을 못 읽었습니다 —'
+      + ' 베낀 수로 재면 라이브가 아닌 서버를 재게 됩니다. 멈춥니다.');
+    process.exit(1);
+  }
+  return { level: Number(level[1]), threshold: Number(threshold[1]) };
+})();
+console.log(`  (누르는 세기는 src/index.js 에서 읽었다 — level ${누름.level} · threshold ${누름.threshold})`);
+app.use(compression({ threshold: 누름.threshold, level: 누름.level }));
 app.use('/api/workouts', require('../src/routes/workouts'));
 app.use('/api/inbody', require('../src/routes/inbody'));
 app.use('/api/photos', require('../src/routes/photos'));

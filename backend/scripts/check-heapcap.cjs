@@ -10,6 +10,20 @@
 // **둘이 갈리면 재서 정한 수가 거짓이 된다** — 내 컴퓨터에서는 뜨는 판이 배포판에서는
 // 안 뜨고, 그 까닭이 어디에도 안 보인다.
 //
+// ── ★ **두 곳이 아니었다 — 셋이었다** ── (2026-12-01 · 정석)
+//
+// 이 자가 둘만 견뤄서, **셋째 자리가 11/30 에 안 울었다**: `scripts/boot.cjs` 가
+// `--max-old-space-size=256` 을 글자로 박아 서버를 띄웠다. 그 자는 **깨어나는
+// 시간**을 재는 자리다 — Render 무료는 15분 놀면 잠들고 다음 사람이 깨우니, 그
+// 수가 **사람이 실제로 기다리는 그 값**이다. 뚜껑을 올린 다음 날부터 그 자는
+// **라이브가 아닌 서버**를 재고 있었다. `scripts/bench.cjs` 도 찍는 글에
+// 「서버는 256 으로 뜬다」를 글자로 들고 있었다.
+//
+// 고친 꼴은 **베끼기를 없앤 것**이다 — 둘 다 이제 `render.yaml` 에서 읽는다. 그래서
+// 여기서는 「그 수가 맞는가」가 아니라 **「재는 자가 수를 박아 쓰지 않는가」**를
+// 묻는다(아래 ⑤). 수를 견주면 자도 같이 낡는다. 자 `check-benchenv` 가 같은 것을
+// 재는 자 쪽에서 묻는다 — **두 자가 같은 못을 양쪽에서 박는다.**
+//
 // 그리고 `utils/dbCeiling.js` 의 **`벽`**(그 줄 수에서 서버가 **뜨지 못한다**)은
 // **그 뚜껑에 달린 수**다. 뚜껑을 올리면 벽이 밀리고, 되돌리면 벽이 거짓이 된다.
 // 11/30 에 재서 256 → 320 으로 올렸고(벽 48만 → 55만), 그때 이 자를 세웠다.
@@ -107,6 +121,40 @@ console.log('\n── ④ 까닭이 적혀 있는가 ──');
 ok('`render.yaml` 에 재서 나온 표가 적혀 있다', /평소 비용이 0/.test(yaml), true);
 ok('`dbCeiling` 에도 그 표가 적혀 있다',
   /벽은 힙 뚜껑에 달려 있다/.test(fs.readFileSync(path.join(ROOT, 'backend', 'src', 'utils', 'dbCeiling.js'), 'utf8')), true);
+
+// ── ⑤ ★ **깃발을 베낀 자리가 더 없는가** ── (2026-12-01 · 정석)
+//
+// 두 자리를 견주는 것으로는 **셋째**를 못 본다(11/30 에 실제로 못 봤다). 그래서
+// `backend/scripts/` 전수에서 `--max-old-space-size=` 를 **코드로** 들고 있는 파일을
+// 센다. 0 이어야 한다 — 띄우는 자는 `render.yaml` 에서 읽어야 한다.
+//
+// **주석은 걷는다** — 고친 까닭을 적은 줄에 걸리면 다음 사람이 까닭을 안 적는다
+// (12/1 에 맵시가 `check-zoom` 에서 같은 것을 밟았다).
+const 주석걷기 = (글) => 글
+  .replace(/\/\*[\s\S]*?\*\//g, ' ')
+  .replace(/^[ \t]*\/\/.*$/gm, ' ');
+
+const SCRIPTS = path.join(ROOT, 'backend', 'scripts');
+// **이 자 자신은 뺀다** — `--되돌려` 가 쓰는 되돌림 글자를 들고 있다(위 ①②를
+// 울려 보는 그 수다). 띄우는 자리가 아니라 **시험 거리**다.
+const 나 = path.basename(__filename);
+const 박은것 = fs.readdirSync(SCRIPTS)
+  .filter((f) => /\.(c?js|mjs)$/.test(f) && f !== 나)
+  .filter((f) => /--max-old-space-size=\d/.test(주석걷기(fs.readFileSync(path.join(SCRIPTS, f), 'utf8'))))
+  .sort();
+ok('★ `scripts/` 에 깃발을 박아 쓴 자가 없다 (`render.yaml` 에서 읽어야 한다)', 박은것, []);
+if (박은것.length) {
+  console.log('       박아 쓴 자리: ' + 박은것.join(' · ')
+    + '  ← `render.yaml` 의 `startCommand` 에서 읽게 고친다');
+}
+
+// 「서버는 N 으로 뜬다」처럼 **사람이 읽는 줄**에 수를 박은 자리도 센다 —
+// 11/30 에 `bench.cjs` 가 그 꼴로 다음 날부터 틀린 말을 찍었다
+const 찍는것 = fs.readdirSync(SCRIPTS)
+  .filter((f) => /\.(c?js|mjs)$/.test(f))
+  .filter((f) => /서버는 \d+\s*으?로 뜬다/.test(주석걷기(fs.readFileSync(path.join(SCRIPTS, f), 'utf8'))))
+  .sort();
+ok('★ 찍는 글에 뚜껑을 박아 쓴 자가 없다', 찍는것, []);
 
 console.log(bad === 0 ? '\n모두 통과' : `\n${bad}건 FAIL`);
 process.exit(bad === 0 ? 0 : 1);

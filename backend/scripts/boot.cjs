@@ -24,6 +24,38 @@ const fs = require('fs');
 const PORT = 4321;
 const RUNS = Math.max(1, Number(process.argv[2]) || 5);
 const ROOT = path.join(__dirname, '..');
+
+// ── ★ **깃발을 베끼지 않는다 — `render.yaml` 에서 읽는다** ── (2026-12-01 · 정석)
+//
+// 여태 `--max-old-space-size=256` 을 **글자로 박아** 띄우고, 바로 윗 주석에
+// 「배포와 같은 깃발로 띄운다」고 적어뒀다. 11/30 에 라이브 뚜껑이 **320** 으로
+// 올랐는데(`8438b76`) 이 자는 **256 으로 남았다.** 그 뒤로 이 자가 적은 「깨어나는
+// 시간」은 **라이브가 아닌 서버의 값**이다 — 그리고 Render 무료는 15분 놀면 잠들어
+// 다음 사람이 깨우니, 이 수가 **사람이 실제로 기다리는 그 값**이다.
+//
+// 자 `check-heapcap` 이 두 곳(`render.yaml` ↔ `package.json`)만 견뤄서 **셋째 자리인
+// 여기**를 안 봤다. 수를 하나 더 베끼면 넷째가 온다 — 그래서 **베끼지 않고 읽는다.**
+// 읽지 못하면 **멈춘다**(옛 수로 조용히 재는 것이 더 나쁘다).
+const 배포깃발 = (() => {
+  const yaml = fs.readFileSync(path.join(ROOT, '..', 'render.yaml'), 'utf8');
+  // 주석에도 그 수가 적혀 있다 — `startCommand` 줄에서만 읽는다
+  const 줄 = (/^\s*startCommand:\s*(.+)$/m.exec(yaml) || [])[1] || '';
+  const 깃발 = 줄.match(/--[A-Za-z0-9-]+(?:=\S+)?/g) || [];
+  if (!깃발.some((f) => f.startsWith('--max-old-space-size='))) {
+    console.error('[boot] render.yaml 의 startCommand 에서 깃발을 못 읽었습니다 —'
+      + ' 옛 수로 재면 라이브가 아닌 서버를 재게 됩니다. 멈춥니다.');
+    process.exit(1);
+  }
+  return 깃발;
+})();
+
+// **`NODE_ENV` 도 라이브 쪽이 기본이다** (2026-12-01 · 정석).
+//
+// 안 세우면 `preCompressed`(`index.js:571`) 와 라우트 폴백의 압축 길이 통째로 꺼지고
+// (`NODE_ENV !== 'production'` 이면 `return next()`), 정적 `Cache-Control` 도 갈린다.
+// 뜨는 길은 그만큼 **덜 하고 끝난다** — 즉 라이브보다 **좋은 수**가 나온다.
+// 밖에서 준 값은 그대로 쓴다(개발 조건으로도 볼 수 있어야 한다).
+const 배포환경 = process.env.NODE_ENV || 'production';
 // **진짜 DB 를 안 건드린다** (2026-10-07, 코드 검토에서 잡혔다).
 //
 // 처음에 `DB_FILE` 을 안 줬다. 그러면 띄운 서버가 `.env` 를 읽어서 **진짜
@@ -42,12 +74,14 @@ cleanTmp();
 function once() {
   return new Promise((done) => {
     const t0 = Number(process.hrtime.bigint());
-    // **배포와 같은 깃발로 띄운다** — 메모리 뚜껑이 다르면 뜨는 값도 달라진다
-    const p = spawn(process.execPath,
-      ['--max-old-space-size=256', '--optimize-for-size', 'src/index.js'], {
+    // **배포와 같은 깃발로 띄운다** — 위에서 `render.yaml` 에서 읽은 그대로다
+    const p = spawn(process.execPath, [...배포깃발, 'src/index.js'], {
         cwd: ROOT,
         // `DATABASE_URL` 도 지운다 — 있으면 `DB_FILE` 이 있어도 그쪽으로 간다
-        env: { ...process.env, PORT: String(PORT), DB_FILE: TMP, DATABASE_URL: '' },
+        env: {
+          ...process.env, PORT: String(PORT), DB_FILE: TMP, DATABASE_URL: '',
+          NODE_ENV: 배포환경,
+        },
         stdio: ['ignore', 'pipe', 'pipe'],
       });
     let said = 0;
