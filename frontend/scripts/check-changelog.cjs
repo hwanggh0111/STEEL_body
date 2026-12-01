@@ -125,6 +125,24 @@ ok('★ 자만 고친 커밋은 공지에서 거른다', [
   밖인가('backend/scripts/check-triage.cjs'),
   밖인가('frontend/scripts/check-aria.cjs'),
 ], [true, true]);
+// ── **재는 자·손도구도 거른다** ── (2026-12-01 · 벼림)
+//
+// 12/1 에 `자인가` 가 `check-*` 만 보던 탓에 정석의 `7771ec2`(`bench.cjs` ·
+// `bench-http.cjs` · `boot.cjs` 를 고친 `fix(자)`)가 **공지함에 오를 자리였다.**
+// 11/30 의 `a969031` 과 같은 류다 — 좁게 막으면 **옆으로 샌다.**
+ok('★ 재는 자·손도구(`backend/scripts/`)도 거른다', [
+  밖인가('backend/scripts/bench.cjs'),
+  밖인가('backend/scripts/bench-http.cjs'),
+  밖인가('backend/scripts/boot.cjs'),
+  밖인가('backend/scripts/seed.cjs'),
+  밖인가('backend/scripts/shrink-photos.cjs'),
+], [true, true, true, true, true]);
+// ★ 그러나 **`frontend/scripts/` 를 통째로 걸러서는 안 된다** — 그쪽에는 생성기가 있고
+//   그 결과가 바로 공지함이다(11/17 사고). 아래 줄이 그 선을 지킨다
+ok('  화면 쪽 손도구는 **자만** 거른다 (생성기를 삼키지 않는다)', [
+  밖인가('frontend/scripts/gen-parts.mjs'),
+  밖인가('frontend/scripts/route-chunks.mjs'),
+], [false, false]);
 ok('★ 생성기(`gen-*`)를 고친 커밋은 **거르지 않는다**', [
   밖인가('frontend/scripts/gen-changelog.mjs'),
   밖인가('frontend/scripts/gen-feed.mjs'),

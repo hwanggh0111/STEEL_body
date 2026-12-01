@@ -225,10 +225,28 @@ function build() {
     // 그래서 **자만** 좁혀 거른다. `scripts/check-*` 는 돌려 보는 자이고 배포에
     // 아예 안 낀다. **`gen-*` 는 그대로 남는다** — 위 사고를 다시 내지 않는다.
     const 자인가 = (f) => /(^|\/)scripts\/check-[^/]*$/.test(f);
+    // ── **`backend/scripts/` 는 통째로 손으로만 돌리는 자리다** ── (2026-12-01 · 벼림)
+    //
+    // 위의 `자인가` 가 **`check-*` 만** 본다. 그래서 12/1 에 정석의 `7771ec2`
+    // (`fix(자)`: 재는 자 셋이 라이브를 안 베꼈다 — `bench.cjs` · `bench-http.cjs` ·
+    // `boot.cjs`)가 **공지함에 오를 자리였다.** 11/30 의 `a969031` 과 **같은 류**이고,
+    // 그때 좁게 막은 것이 `check-*` 뿐이라 한 번 더 샌 것이다.
+    //
+    // `backend/scripts/` 안에는 **사람 화면으로 가는 것을 짓는 자가 하나도 없다** —
+    // 자(`check-*`) · 재는 자(`bench*` · `boot`) · 손도구(`seed` · `smoke` · `backup` ·
+    // `probe` · `errors` · `gen-vapid` · `shrink-photos`)뿐이고 **배포에 아예 안 낀다**
+    // (`render.yaml` 의 `startCommand` 는 `src/index.js` 하나다). 그래서 자리로 거른다.
+    //
+    // ★ **`frontend/scripts/` 는 통째로 거르지 않는다** — 그쪽에는 `gen-*` 가 있고
+    // **생성기의 결과가 바로 사람이 읽는 공지함**이다(위 11/17 사고). 그쪽은 `check-*`
+    // 만 좁혀 거르는 지금 선을 그대로 둔다.
+    // ★ 따로 이름 붙인 함수로 빼지 않는다 — 자(`check-changelog`)가 **이 줄 안의
+    // `startsWith('…')` 를 그대로 읽어** 쓴다(밖으로 빼면 자가 못 보고 조용히 통과한다).
     const 사용자화면밖 = (f) => f.startsWith('frontend/dev/')
       || f.startsWith('agents/')
       || f.startsWith('docs/')
       || f === 'README.md'
+      || f.startsWith('backend/scripts/')
       || 자인가(f);
     if (files.length > 0 && files.every(사용자화면밖)) continue;
 
