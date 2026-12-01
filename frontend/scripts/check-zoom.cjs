@@ -23,9 +23,29 @@
 // ── 무엇을 보는가 ──
 //
 // `style={{ … fontSize: N … }}` 에 **px 로 박힌 `height`** 가 있고, 글자가 200% 로
-// 자랄 때(줄상자 1.2 로 봐서) 그 높이를 넘으면 울린다. **폭**은 안 본다 — 글자는
-// 가로로는 접히므로(`nowrap` 이 아니면) 넘치지 않고, `nowrap` + 박힌 폭은 11/27 에
-// 세어 보니 **0곳**이었다.
+// 자랄 때(줄상자 1.2 로 봐서) 그 높이를 넘으면 울린다.
+//
+// ── ★ **그물에 구멍 셋이 있었다** ── (2026-12-01 · 맵시)
+//
+// 12/1 에 라이브 UI 를 받아보려다 **배포본이 11/17 판**인 것을 보고(그날 것은 아직
+// 안 나갔다), 눈 대신 **자부터** 다시 쟀다. 넷(정지 단추 · 유산소 안내 · 글자 200% ·
+// 스플래시)이 **전부 0건 통과**였는데, **0건은 통과가 아니다** — 자가 안 보는 쪽이
+// 0 을 내는 것과 없는 것은 다르다. 세 구멍이 나왔다:
+//
+//   ⑴ **CSS 파일을 아예 안 봤다.** `.jsx` 의 `style={{}}` 만 훑는다. `globals.css` 에
+//      `height: 32px` + `font-size: 14px` 를 적으면 **그물 밖**이다 (2절)
+//   ⑵ **폭을 안 봤다.** 위 글에 「`nowrap` + 박힌 폭은 0곳」이라 적혀 있었는데, 그 셈은
+//      **앞뒤 몇 줄**을 같은 칸으로 본 것이었다. **같은 style 덩이**로 좁혀 다시 세니
+//      **2곳**이다 — 둘 다 지금은 옳은 꼴이라 **고칠 것이 아니라 까닭 적어 비킬 것**이다.
+//      그래야 다음에 **까닭 없는 세 번째**가 들어올 때 걸린다 (3절)
+//   ⑶ **props 로 넘기는 키·글자를 못 봤다.** `<Avatar size={26} fontSize={13} />` 는
+//      `style={{}}` 이 아니라 **props** 다. 그 안은 11월에 이미
+//      `overflow: hidden` + `lineHeight: 1` 로 막아뒀는데 **그 고침을 지키는 자가
+//      없었다** — 누가 지우면 머리글자가 동그라미 밖으로 다시 나간다 (4절)
+//
+// **폭은 키와 다르게 본다.** 글자는 가로로 접히므로(`nowrap` 이 아니면) 폭이 박혀도
+// 넘치지 않는다. 그래서 보는 것은 **`nowrap` + 박힌 상한**(`width` · `maxWidth`)
+// 하나다. `minWidth` 는 **하한이라 내용만큼 자란다** — 그 꼴은 옳다.
 //
 // ── 비키는 자리 ──
 //
@@ -145,6 +165,170 @@ for (const [파일, 무엇] of 식자리) {
   if (!/width:\s*'max\(\d+px,\s*[\d.]+em\)'/.test(글)) 식없는것.push(파일 + ' — ' + 무엇);
 }
 ok('세 자리가 `max(px, em)` 으로 적혀 있다', 식없는것, []);
+
+// ── 2절. **CSS 에 박힌 그릇** ── (2026-12-01 · 맵시)
+//
+// 위 1절은 `.jsx` 만 훑는다. 같은 잘못을 `globals.css` 에 적으면 안 걸렸다.
+// CSS 는 **규칙 덩이**(`선택자 { … }`)마다 본다 — 한 덩이 안에 박힌 키와 글자가
+// 함께 있을 때만 셈이 선다. **주석을 먼저 걷는다** — 이 집의 CSS 는 머리글이 길고
+// 거기에 `height: 32px` 같은 글이 들어 있다 (`check-type` 이 11/17·11/20 에 밟은 그 꼴).
+const css주석걷기 = (글) => {
+  let 밖 = '';
+  let i = 0;
+  for (;;) {
+    const a = 글.indexOf('/*', i);
+    if (a < 0) return 밖 + 글.slice(i);
+    밖 += 글.slice(i, a);
+    const b = 글.indexOf('*/', a + 2);
+    if (b < 0) return 밖;
+    i = b + 2;
+  }
+};
+
+/** CSS 한 장에서 200% 에 넘치는 덩이를 센다 */
+const css난것 = (글, 이름) => {
+  const 난 = [];
+  const 덩이들 = css주석걷기(글).split('}');
+  for (const 덩 of 덩이들) {
+    const 키 = /(?:^|[;{\s])(height|max-height)\s*:\s*(\d+(?:\.\d+)?)px/.exec(덩);
+    const 글자 = /font-size\s*:\s*(\d+(?:\.\d+)?)px/.exec(덩);
+    if (!키 || !글자) continue;
+    const 자란것 = Number(글자[1]) * 2 * 1.2;
+    if (자란것 <= Number(키[2])) continue;
+    const 선택자 = (덩.split('{')[0] || '').trim().split('\n').pop().trim();
+    난.push(이름 + '  ' + 선택자 + ' {' + 키[1] + ': ' + 키[2] + 'px · font-size: '
+      + 글자[1] + 'px → 200% 면 ' + Math.round(자란것) + 'px}');
+  }
+  return 난;
+};
+
+console.log('');
+console.log('── CSS 에 박힌 그릇도 글자를 따라오는가 ──');
+const css난전부 = [];
+const css훑기 = (dir) => {
+  for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, f.name);
+    if (f.isDirectory()) { css훑기(full); continue; }
+    if (!/[.]css$/.test(f.name)) continue;
+    const 이름 = path.relative(ROOT, full).split(path.sep).join('/');
+    css난전부.push(...css난것(fs.readFileSync(full, 'utf8'), 이름));
+  }
+};
+css훑기(SRC);
+ok('CSS 규칙 안에서 글자가 그릇을 넘는 자리', css난전부, []);
+
+// ── 3절. **`nowrap` + 박힌 상한** ── (2026-12-01 · 맵시)
+//
+// 글자는 가로로 접히므로 폭이 박혀도 보통은 안 넘친다. **접지 말라고 적어둔 칸**
+// (`nowrap`)만 다르다 — 거기서 폭이 박혀 있으면 글자가 자랄 때 **잘리거나 삐져나간다.**
+//
+// `minWidth` 는 보지 않는다 — **하한이라 내용만큼 자란다**(그 꼴이 옳다).
+// 그리고 `textOverflow: 'ellipsis'` 가 적혀 있으면 **줄여 보여주는 것이 뜻**이라
+// 비킨다 — 머리의 별명처럼 긴 것을 일부러 「…」로 끊는 자리다. 비킴은 **세어서 적는다.**
+const 폭난것 = (글, 이름) => {
+  const 난 = [];
+  const 비킨 = [];
+  for (const m of 글.matchAll(/style=\{\{/g)) {
+    const 덩 = 덩이(글, m.index + 7);
+    if (!덩 || !/nowrap/.test(덩)) continue;
+    const 폭 = 박힌수(덩, 'width') ?? 박힌수(덩, 'maxWidth');
+    if (폭 === null) continue;            // 안 박았거나 식으로 적었으면 자란다
+    if (폭 <= 2) continue;                // `width: 1` 은 flex 요령이지 글자 그릇이 아니다
+    const 줄 = 글.slice(0, m.index).split('\n').length;
+    const 글자 = 박힌수(덩, 'fontSize');
+    const 말 = 이름 + ':' + 줄 + ' (폭 ' + 폭 + ' · nowrap'
+      + (글자 ? ' · fontSize ' + 글자 : '') + ')';
+    if (/textOverflow:\s*'ellipsis'/.test(덩)) {
+      비킨.push(말 + ' ← 줄여 보여주는 것이 뜻이다 (「…」로 끊는다)');
+      continue;
+    }
+    난.push(말);
+  }
+  return { 난, 비킨 };
+};
+
+console.log('');
+console.log('── 접지 말라고 적어둔 칸의 폭 ──');
+const 폭난전부 = [];
+const 폭비킨전부 = [];
+const 폭훑기 = (dir) => {
+  for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, f.name);
+    if (f.isDirectory()) { 폭훑기(full); continue; }
+    if (!/[.]jsx$/.test(f.name)) continue;
+    const 이름 = path.relative(ROOT, full).split(path.sep).join('/');
+    const { 난, 비킨 } = 폭난것(fs.readFileSync(full, 'utf8'), 이름);
+    폭난전부.push(...난);
+    폭비킨전부.push(...비킨);
+  }
+};
+폭훑기(SRC);
+ok('`nowrap` 인데 폭이 박혀 글자가 잘리는 자리', 폭난전부, []);
+if (폭비킨전부.length) {
+  console.log('     까닭을 적어 비킨 칸 ' + 폭비킨전부.length + '곳:');
+  for (const x of 폭비킨전부) console.log('       · ' + x);
+}
+
+// ── 4절. **props 로 넘기는 키와 글자** ── (2026-12-01 · 맵시)
+//
+// `<Avatar size={26} fontSize={13} />` 는 `style={{}}` 이 아니라 **props** 라 1절의
+// 그물에 안 걸린다. 26px 동그라미에 13px 글자는 **200% 면 26px** 이라 꽉 찬다 —
+// 그래서 그 안에 `overflow: hidden` 과 `lineHeight: 1` 이 **일부러** 적혀 있다
+// (11월에 머리글자가 동그라미 밖으로 나간 것을 그렇게 막았다).
+// 지키는 자가 없으면 **누가 그 두 줄을 지울 때 조용히 되돌아간다.**
+console.log('');
+console.log('── 동그라미 안의 머리글자가 밖으로 안 나가는가 ──');
+const 아바타난것 = (글) => {
+  const 난 = [];
+  const at = 글.indexOf('const Avatar =');
+  if (at < 0) return ['`Avatar` 를 못 찾겠다 — 이름이 바뀌었으면 이 자도 고친다'];
+  const 몸 = 글.slice(at, at + 1600);
+  if (!/overflow:\s*'hidden'/.test(몸)) 난.push('`overflow: hidden` 이 없다 — 머리글자가 동그라미 밖으로 나간다');
+  if (!/lineHeight:\s*1\b/.test(몸)) 난.push('`lineHeight: 1` 이 없다 — 줄상자가 글자를 아래로 밀어낸다');
+  const 부름 = /<Avatar\s+size=\{(\d+)\}\s+fontSize=\{(\d+)\}/.exec(글);
+  if (!부름) 난.push('`<Avatar size fontSize />` 를 못 찾겠다 — 부르는 꼴이 바뀌었다');
+  else if (Number(부름[2]) * 2 > Number(부름[1]) * 2) 난.push('글자가 동그라미보다 크다');
+  return 난;
+};
+ok('동그라미가 글자를 가둔다 (`overflow` · `lineHeight`)',
+  아바타난것(fs.readFileSync(path.join(SRC, 'components/Layout.jsx'), 'utf8')), []);
+
+// ── `--되돌려` ── 일부러 어긋낸 꼴을 먹여 **빨개지는지** 본다.
+// 0 건은 통과가 아니다 — 자가 **볼 줄 아는지**를 따로 증명한다 (12/1 · 맵시)
+if (process.argv.includes('--되돌려')) {
+  console.log('');
+  console.log('── 되돌려-FAIL (일부러 어긋낸 꼴을 먹인다) ──');
+  const 울어야한다 = (무엇, got) => {
+    const pass = got.length > 0;
+    if (!pass) bad += 1;
+    console.log((pass ? 'OK   ' : 'FAIL ') + '울어야 한다 — ' + 무엇
+      + ' → ' + (pass ? got.length + '건' : '**조용하다**'));
+    for (const x of got) console.log('       · ' + x);
+  };
+  울어야한다('CSS 에 height 20px + font-size 14px',
+    css난것('.고친것 { height: 20px; font-size: 14px; }', '(먹인 것)'));
+  울어야한다('CSS 머리글이 아니라 알맹이에 적힌 것만 센다',
+    css난것('/* height: 20px; font-size: 14px; 라고 적어둔 글 */\n.참 { height: 20px; font-size: 14px; }', '(먹인 것)'));
+  울어야한다('nowrap + maxWidth 90 인데 「…」가 없다',
+    폭난것("<span style={{ fontSize: 13, maxWidth: 90, whiteSpace: 'nowrap' }}>x</span>", '(먹인 것)').난);
+  울어야한다('동그라미에서 overflow 를 지우면',
+    아바타난것("const Avatar = ({ size, fontSize }) => (<div style={{ width: size, height: size, lineHeight: 1, fontSize }}>{initial}</div>);\n<Avatar size={26} fontSize={13} />"));
+  울어야한다('동그라미에서 lineHeight 를 지우면',
+    아바타난것("const Avatar = ({ size, fontSize }) => (<div style={{ width: size, height: size, overflow: 'hidden', fontSize }}>{initial}</div>);\n<Avatar size={26} fontSize={13} />"));
+  // 조용해야 하는 쪽도 함께 본다 — **울기만 하는 자는 거짓을 못 가린다**
+  const 조용해야한다 = (무엇, got) => {
+    const pass = got.length === 0;
+    if (!pass) bad += 1;
+    console.log((pass ? 'OK   ' : 'FAIL ') + '조용해야 한다 — ' + 무엇
+      + ' → ' + (pass ? '조용하다' : JSON.stringify(got)));
+  };
+  조용해야한다('CSS 에 height 를 식으로 적으면',
+    css난것('.참 { height: max(20px, 2.4em); font-size: 14px; }', '(먹인 것)'));
+  조용해야한다('nowrap + minWidth (하한이라 자란다)',
+    폭난것("<button style={{ fontSize: 12, minWidth: 44, whiteSpace: 'nowrap' }}>남</button>", '(먹인 것)').난);
+  조용해야한다('nowrap + 폭 + 「…」 (줄여 보여주는 것이 뜻이다)',
+    폭난것("<span style={{ fontSize: 13, maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>별명</span>", '(먹인 것)').난);
+}
 
 console.log('');
 if (bad === 0) console.log('글자를 키워도 그릇이 따라옵니다');
