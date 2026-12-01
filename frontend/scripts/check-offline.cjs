@@ -202,6 +202,22 @@ const swapClient = {
 };
 
 const fake = require(fakeClientPath);
+// ── 가게를 돌리는 두 절의 **날짜는 「오늘」에서 뽑는다** ── (2026-12-01 · 벼림)
+//
+// 여기 날짜가 `2026-09-01` 로 박혀 있었다. 가게(`workoutStore`·`noteStore`)는 담아둘
+// 때 **그 기기의 진짜 오늘**로 90일 선을 잰다(`saveNoteCache(notes, month)` — 넷째
+// 인자를 안 주면 `new Date()`). 그래서 이 자는 **9/1 + 90일 = 11/30 까지만 통과**하고
+// **12/1 에 저절로 FAIL** 이 됐다 — 「못 받아와도 담아둔 것으로 그린다」가 깨졌는데
+// 깨뜨린 커밋도 고친 사람도 없다. 운동 쪽 `2026-09-03` 은 **12/3 에** 같은 꼴로 터질
+// 차례였다.
+//
+// 상품 쪽 90일은 맞다 — **고칠 것은 자다.** 날짜를 「이번 달 며칠」로 뽑으면 선에서
+// 가장 멀어도 31일이라 달이 넘어가도 안 흔들린다. 날짜 **자체**를 보는 위쪽 절들은
+// 오늘을 손으로 넘겨 받으므로(`nToday`) 그대로 둔다.
+const 두자리 = (n) => String(n).padStart(2, '0');
+const 이달 = (() => { const t = new Date(); return `${t.getFullYear()}-${두자리(t.getMonth() + 1)}`; })();
+const 날 = (d) => `${이달}-${두자리(d)}`;
+
 let useStore;
 const S = () => useStore.getState();
 
@@ -216,24 +232,24 @@ const S = () => useStore.getState();
     useStore = mod.useWorkoutStore;
 
     // 1. 신호가 있을 때 하나 적는다
-    await S().addWorkout({ date: '2026-09-03', exercise: '스쿼트', weight: 80, sets: 5, reps: 5 });
+    await S().addWorkout({ date: 날(3), exercise: '스쿼트', weight: 80, sets: 5, reps: 5 });
     ok('신호가 있으면 서버로 간다', fake.saved.length, 1);
     ok('  줄은 비어 있다', S().queue.length, 0);
-    ok('  화면 목록에 있다', S().workouts['2026-09-03'].length, 1);
+    ok('  화면 목록에 있다', S().workouts[날(3)].length, 1);
 
     // 2. 신호를 끊는다 — 여기가 헬스장 지하다
     fake.__state.online = false;
-    const res = await S().addWorkout({ date: '2026-09-03', exercise: '벤치프레스', weight: 60, sets: 4, reps: 10 });
+    const res = await S().addWorkout({ date: 날(3), exercise: '벤치프레스', weight: 60, sets: 4, reps: 10 });
     ok('신호가 없어도 터지지 않는다', !!res.queued, true);
     ok('  서버에는 안 갔다', fake.saved.length, 1);
     ok('  줄에 섰다', S().queue.length, 1);
-    ok('  **화면에는 바로 보인다**', S().workouts['2026-09-03'].length, 2);
-    ok('  아직 못 올렸다고 표시된다', S().workouts['2026-09-03'][1].pending, true);
+    ok('  **화면에는 바로 보인다**', S().workouts[날(3)].length, 2);
+    ok('  아직 못 올렸다고 표시된다', S().workouts[날(3)][1].pending, true);
     ok('  신호가 없다고 안다', S().online, false);
 
     // 세 개 더 적는다 (한 세트만 하고 나가지 않는다)
-    await S().addWorkout({ date: '2026-09-03', exercise: '인클라인', weight: 40, sets: 3, reps: 12 });
-    await S().addWorkout({ date: '2026-09-03', exercise: '딥스', weight: '맨몸', sets: 3, reps: 15 });
+    await S().addWorkout({ date: 날(3), exercise: '인클라인', weight: 40, sets: 3, reps: 12 });
+    await S().addWorkout({ date: 날(3), exercise: '딥스', weight: '맨몸', sets: 3, reps: 15 });
     ok('여러 개도 순서대로 쌓인다', S().queue.length, 3);
 
     // 3. 신호가 없는 채로 앱을 껐다 켠다 (담아둔 것에서 되살아나야 한다)
@@ -241,13 +257,13 @@ const S = () => useStore.getState();
     useStore.setState({ server: {}, workouts: {}, queue: [] });
     S().hydrate();
     ok('앱을 다시 열어도 적어둔 것이 남아 있다', S().queue.length, keptQueue);
-    ok('  담아둔 지난 기록도 보인다', S().workouts['2026-09-03'].length, 4);
+    ok('  담아둔 지난 기록도 보인다', S().workouts[날(3)].length, 4);
 
     // 4. 신호가 없는 채로 잘못 적은 것 하나를 지운다 (서버에는 없는 것이다)
     const localId = S().queue[2].id;
     await S().deleteWorkout(localId);
     ok('안 올라간 것은 줄에서 뺀다', S().queue.length, 2);
-    ok('  화면에서도 빠진다', S().workouts['2026-09-03'].length, 3);
+    ok('  화면에서도 빠진다', S().workouts[날(3)].length, 3);
 
     // 5. 신호가 돌아왔다
     fake.__state.online = true;
@@ -256,17 +272,17 @@ const S = () => useStore.getState();
     ok('  줄이 비었다', S().queue.length, 0);
     ok('  서버에 다 들어갔다', fake.saved.length, 3);
     ok('  순서를 지킨다', fake.saved.map(w => w.exercise), ['스쿼트', '벤치프레스', '인클라인']);
-    ok('  화면 목록도 서버 것으로 맞춰진다', S().workouts['2026-09-03'].length, 3);
+    ok('  화면 목록도 서버 것으로 맞춰진다', S().workouts[날(3)].length, 3);
 
     // 6. 서버가 거절하는 것 — 다시 보내도 소용없다. 표시해두고 사람에게 맡긴다
     fake.__state.online = false;
-    await S().addWorkout({ date: '2026-09-03', exercise: '이상한것', weight: 1, sets: 1, reps: 1 });
+    await S().addWorkout({ date: 날(3), exercise: '이상한것', weight: 1, sets: 1, reps: 1 });
     fake.__state.online = true;
     fake.__state.rejectNext = '무엇을 할지 적어주세요';
     const bad2 = await S().flushQueue();
     ok('서버가 거절하면 못 올렸다고 표시한다', bad2.failed, 1);
     ok('  **버리지 않는다** (사람이 적은 것이다)', S().queue.length, 1);
-    ok('  이유를 들고 있는다', S().workouts['2026-09-03'].find(w => w.failed).error, '무엇을 할지 적어주세요');
+    ok('  이유를 들고 있는다', S().workouts[날(3)].find(w => w.failed).error, '무엇을 할지 적어주세요');
     ok('  화면에 「못 올렸어요」로 뜬다', off.offlineStatus({ online: true, queue: S().queue }).kind, 'failed');
 
     // 사람이 「다시 시도」를 누르면 (이번에는 서버가 받는다)
@@ -279,7 +295,7 @@ const S = () => useStore.getState();
     useStore.setState({ server: {}, workouts: {} });
     await S().fetchAll(true);
     ok('못 받아와도 담아둔 것으로 그린다', Object.keys(S().workouts).length > 0, true);
-    ok('  「없습니다」가 되지 않는다', S().workouts['2026-09-03'].length, 4);
+    ok('  「없습니다」가 되지 않는다', S().workouts[날(3)].length, 4);
 
     // ── 그날 메모 (2026-09-04) ──
     //
@@ -363,72 +379,72 @@ const S = () => useStore.getState();
     fs.unlinkSync('.nstore.cjs');
     const N = () => nmod.useNoteStore.getState();
 
-    await N().fetchMonth('2026-09');
-    await N().saveNote('2026-09-01', '가슴 · 벤치 5kg 올림');
+    await N().fetchMonth(이달);
+    await N().saveNote(날(1), '가슴 · 벤치 5kg 올림');
     ok('신호가 있으면 서버로 간다', fakeNote.rows.length, 1);
     ok('  줄은 비어 있다', Object.keys(N().queue).length, 0);
-    ok('  달력에 있다', N().notes['2026-09-01'].body, '가슴 · 벤치 5kg 올림');
+    ok('  달력에 있다', N().notes[날(1)].body, '가슴 · 벤치 5kg 올림');
 
     // 지하로 내려간다
     fakeNote.__state.online = false;
-    const nres = await N().saveNote('2026-09-04', '어깨가 안 좋아 가볍게');
+    const nres = await N().saveNote(날(4), '어깨가 안 좋아 가볍게');
     ok('신호가 없어도 터지지 않는다', !!nres.queued, true);
     ok('  서버에는 안 갔다', fakeNote.rows.length, 1);
-    ok('  **달력에는 바로 보인다**', N().notes['2026-09-04'].body, '어깨가 안 좋아 가볍게');
-    ok('  아직 못 올렸다고 표시된다', N().notes['2026-09-04'].pending, true);
+    ok('  **달력에는 바로 보인다**', N().notes[날(4)].body, '어깨가 안 좋아 가볍게');
+    ok('  아직 못 올렸다고 표시된다', N().notes[날(4)].pending, true);
     ok('  신호가 없다고 안다', N().online, false);
 
-    await N().saveNote('2026-09-04', '어깨가 안 좋아 가볍게 · 30분만');
+    await N().saveNote(날(4), '어깨가 안 좋아 가볍게 · 30분만');
     ok('같은 날을 고쳐도 줄은 한 장이다', Object.keys(N().queue).length, 1);
-    ok('  고친 것이 달력에 보인다', N().notes['2026-09-04'].body, '어깨가 안 좋아 가볍게 · 30분만');
+    ok('  고친 것이 달력에 보인다', N().notes[날(4)].body, '어깨가 안 좋아 가볍게 · 30분만');
 
     // 신호가 없는 채로 앱을 껐다 켠다
     nmod.useNoteStore.setState({ server: {}, notes: {}, queue: {} });
     N().hydrate();
     ok('앱을 다시 열어도 적어둔 것이 남아 있다', Object.keys(N().queue).length, 1);
-    ok('  적은 글 그대로다', N().notes['2026-09-04'].body, '어깨가 안 좋아 가볍게 · 30분만');
+    ok('  적은 글 그대로다', N().notes[날(4)].body, '어깨가 안 좋아 가볍게 · 30분만');
 
     // 신호가 없는 채로 **서버에 있는 메모**를 지운다
-    await N().fetchMonth('2026-09');
-    ok('못 받아와도 담아둔 것으로 그린다', N().notes['2026-09-01'].body, '가슴 · 벤치 5kg 올림');
-    await N().removeNote(N().notes['2026-09-01']);
-    ok('신호가 없어도 달력에서 지워진다', N().notes['2026-09-01'], undefined);
+    await N().fetchMonth(이달);
+    ok('못 받아와도 담아둔 것으로 그린다', N().notes[날(1)].body, '가슴 · 벤치 5kg 올림');
+    await N().removeNote(N().notes[날(1)]);
+    ok('신호가 없어도 달력에서 지워진다', N().notes[날(1)], undefined);
     ok('  서버에는 아직 있다', fakeNote.rows.length, 1);
-    ok('  지우기가 줄에 섰다', N().queue['2026-09-01'].op, 'delete');
+    ok('  지우기가 줄에 섰다', N().queue[날(1)].op, 'delete');
 
     // 신호가 돌아왔다
     fakeNote.__state.online = true;
     const nflush = await N().flushQueue();
     ok('밀린 것을 올린다', nflush.sent, 2);
     ok('  줄이 비었다', Object.keys(N().queue).length, 0);
-    ok('  적은 메모가 서버에 들어갔다', fakeNote.rows.map(r => r.date), ['2026-09-04']);
+    ok('  적은 메모가 서버에 들어갔다', fakeNote.rows.map(r => r.date), [날(4)]);
 
     // 하루 한 장 — 줄에 선 것을 올릴 때도 두 장이 되지 않는다
     fakeNote.__state.online = false;
-    await N().saveNote('2026-09-04', '어깨 · 30분만 · 스트레칭');
+    await N().saveNote(날(4), '어깨 · 30분만 · 스트레칭');
     fakeNote.__state.online = true;
     await N().flushQueue();
-    ok('같은 날에 두 장이 생기지 않는다', fakeNote.rows.filter(r => r.date === '2026-09-04').length, 1);
+    ok('같은 날에 두 장이 생기지 않는다', fakeNote.rows.filter(r => r.date === 날(4)).length, 1);
     ok('  마지막에 적은 것이 서버에 있다',
-      fakeNote.rows.find(r => r.date === '2026-09-04').body, '어깨 · 30분만 · 스트레칭');
+      fakeNote.rows.find(r => r.date === 날(4)).body, '어깨 · 30분만 · 스트레칭');
 
     // 서버가 거절하는 것 — 버리지 않는다
     fakeNote.__state.online = false;
-    await N().saveNote('2026-09-05', '거절될 메모');
+    await N().saveNote(날(5), '거절될 메모');
     fakeNote.__state.online = true;
     fakeNote.__state.rejectNext = '메모 내용을 적어주세요';
     const nbad = await N().flushQueue();
     ok('서버가 거절하면 못 올렸다고 표시한다', nbad.failed, 1);
     ok('  **버리지 않는다** (사람이 적은 것이다)', Object.keys(N().queue).length, 1);
-    ok('  이유를 들고 있는다', N().notes['2026-09-05'].error, '메모 내용을 적어주세요');
+    ok('  이유를 들고 있는다', N().notes[날(5)].error, '메모 내용을 적어주세요');
     const nretry = await N().retryFailed();
     ok('다시 시도하면 올라간다', nretry.sent, 1);
     ok('  줄이 비었다', Object.keys(N().queue).length, 0);
 
     // 이미 없는 것을 지우러 가는 것은 실패가 아니다 (다른 기기에서 먼저 지웠다)
     fakeNote.__state.online = false;
-    await N().removeNote(N().notes['2026-09-04']);
-    fakeNote.rows = fakeNote.rows.filter(r => r.date !== '2026-09-04');
+    await N().removeNote(N().notes[날(4)]);
+    fakeNote.rows = fakeNote.rows.filter(r => r.date !== 날(4));
     fakeNote.__state.online = true;
     const gone = await N().flushQueue();
     ok('이미 없는 것을 지우려 해도 줄이 안 막힌다', gone.failed, 0);
@@ -436,10 +452,10 @@ const S = () => useStore.getState();
 
     // 서버가 답은 했는데 목록을 안 준 것 — 「없습니다」가 아니라 「못 불러왔다」다
     fakeNote.__state.failNext = true;
-    await N().fetchMonth('2026-09');
+    await N().fetchMonth(이달);
     ok('못 불러온 것과 없는 것을 가른다', N().loadFailed, true);
     fakeNote.__state.failNext = false;
-    await N().fetchMonth('2026-09');
+    await N().fetchMonth(이달);
     ok('  다시 불러오면 풀린다', N().loadFailed, false);
   } catch (err) {
     bad += 1;
