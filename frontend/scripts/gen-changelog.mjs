@@ -247,6 +247,22 @@ function build() {
       || f.startsWith('docs/')
       || f === 'README.md'
       || f.startsWith('backend/scripts/')
+      // ── ★ **저장소 뿌리의 `scripts/` — 내가 새 자리를 열어 또 샜다** ── (2026-12-01 · 맵시)
+      //
+      // 오늘 `scripts/lib/census.cjs`(자 둘이 함께 쓰는 **몸통**)를 내가 뿌리에 뒀다.
+      // 그러자 위 `자인가` 가 **`scripts/check-*` 만** 보므로 그 자리가 그물 밖이 되고,
+      // 자만 고친 커밋(`4c3a6b1`)이 **공지함에 올랐다** — `check-changelog` 가 잡았다.
+      // 11/30 의 `a969031` · 12/1 의 `02e2130` · 같은 날 `backend/scripts/` 선까지
+      // **세 번 막은 그 꼴을, 내가 새 자리를 만들어 네 번째로 열었다.**
+      //
+      // 뿌리 `scripts/` 에는 `run-checks.cjs`(자를 모아 도는 손) · `phone-test.ps1` ·
+      // `lib/`(자들이 함께 쓰는 몸통)뿐이고 **배포에 아예 안 낀다** — `render.yaml` 의
+      // `startCommand` 는 `backend/src/index.js` 하나고, 화면 빌드는 `frontend/` 안에서
+      // 돈다. 그래서 **자리로 거른다**(`backend/scripts/` 와 같은 까닭).
+      //
+      // ★ 교훈: **새 자리를 만들 때 「이 자리가 공지 거르개에 보이나」를 같이 본다.**
+      // 자리를 하나 열면 거르개에 구멍이 하나 열린다.
+      || f.startsWith('scripts/')
       || 자인가(f);
     if (files.length > 0 && files.every(사용자화면밖)) continue;
 

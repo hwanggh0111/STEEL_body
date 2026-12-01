@@ -44,6 +44,10 @@ const files = [];
   }
 })('src');
 const sources = new Map(files.map((f) => [f.split(path.sep).join('/'), codeOf(read(f))]));
+// ★ **모집단을 센다** (2026-12-01 · 맵시 · `check-census` 규칙).
+// 이 자는 「가는 길이 없는 화면이 없다」를 말한다 — `src` 가 옮겨지면 `files` 가 비고
+// **「길 없는 화면 0건」으로 통과**한다. 사람이 영영 못 가는 화면이 남아도 조용하다
+ok(`★ 모집단이 살아 있다 — 읽은 화면 파일 ${files.length}개`, files.length > 60, true);
 
 /**
  * `<Route path="x" element={…} />` 를 모은다. 넘기는 것(Navigate)인지도 같이 본다.

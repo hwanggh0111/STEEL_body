@@ -70,11 +70,17 @@ console.log('── 1. 테두리 색을 글자색으로 쓰지 않는가 ──'
 // 테두리로 쓰라고 둔 토큰들. 글자로 쓰면 1.5~1.9 : 1 이 된다
 const BORDER_TOKENS = ['--border', '--border-hover'];
 const 글자로쓴자리 = [];
+// ★ **모집단을 센다** (2026-12-01 · 맵시 · `check-census` 규칙).
+// 이 자는 **「어긋난 자리 없음」을 말하는 자**다. 훑기가 조용히 꺼지면(`src` 가
+// 옮겨지거나 꼴이 바뀌면) `글자로쓴자리` 가 비어 **「안 보이는 글자 없음」으로 통과**
+// 한다 — 사람 눈에 1.8 : 1 짜리 글자가 남아 있어도 자는 깨끗하다고 적는다
+let 본파일 = 0;
 const walk = (dir) => {
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, f.name);
     if (f.isDirectory()) { walk(full); continue; }
     if (!/\.(jsx?|css)$/.test(f.name)) continue;
+    본파일 += 1;
     const src = fs.readFileSync(full, 'utf8');
     src.split('\n').forEach((line, i) => {
       // 주석 줄은 넘긴다 — 이 검사의 까닭을 적은 글에 제가 걸리면 안 된다
@@ -95,6 +101,7 @@ const walk = (dir) => {
   }
 };
 walk(path.join(ROOT, 'src'));
+ok(`★ 모집단이 살아 있다 — 읽은 화면·CSS 파일 ${본파일}개`, 본파일 > 60, true);
 ok('테두리 토큰을 글자색으로 쓴 자리', 글자로쓴자리, []);
 console.log('     ↑ 걸리면 **안 보이는 글자**다 (1.84 : 1). 흐리게 둘 자리라면');
 console.log('       `--text-faint`, **눌리는** 자리면 `--text-muted` 를 쓰고 그 칸');

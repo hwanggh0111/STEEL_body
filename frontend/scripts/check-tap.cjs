@@ -148,8 +148,13 @@ const walk = (dir, out = []) => {
   return out;
 };
 const tight = [];
+// ★ **모집단을 센다** (2026-12-01 · 맵시 · `check-census` 규칙).
+// 이 자는 「손이 못 닿는 과녁이 없다」를 말한다 — 훑기가 꺼지면 **한 파일도 안 읽고**
+// 「없다」로 통과한다. 44px 아래로 좁아진 단추가 그대로 남아도 자는 깨끗하다
+let 본파일 = 0;
 for (const root of ROOTS) {
   for (const file of walk(root)) {
+    본파일 += 1;
     const src = fs.readFileSync(file, 'utf8');
     src.split('\n').forEach((line, i) => {
       if (line.includes('tap-tight')) tight.push(file.replace(/\\/g, '/') + ':' + (i + 1));
@@ -158,6 +163,7 @@ for (const root of ROOTS) {
 }
 // 늘어나기 시작하면 「전역 규칙이 불편하다」는 뜻이고, 그때는 규칙을 다시 봐야 한다.
 // 지금은 한 자리도 없다 — 없는 것이 맞는 상태다
+ok(`★ 모집단이 살아 있다 — 읽은 화면 파일 ${본파일}개`, 본파일 > 60, true);
 ok('열 자리 아래다', tight.length <= 10, true);
 if (tight.length) console.log('     ' + tight.join('\n     '));
 

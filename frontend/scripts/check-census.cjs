@@ -25,7 +25,7 @@ const ok = (name, got, want) => {
 };
 
 /**
- * ── **아직 안 갚은 빚** ── (2026-12-01 기준 마흔둘)
+ * ── **아직 안 갚은 빚** ── (2026-12-01 기준 서른여섯)
  *
  * 여기 적힌 것은 **봐주는 것이 아니라 빚이다.** 하나 갚을 때마다 이 줄에서 빼라 —
  * 그래야 수가 줄고 다시 늘지 않는다(안 빼면 톱니 ⑵ 가 FAIL 로 울린다). 갚는 법:
@@ -45,18 +45,16 @@ const ok = (name, got, want) => {
  */
 const 옛자 = [
   'check-afterauth.cjs', 'check-alive.cjs', 'check-basement.cjs',
-  'check-brand.cjs', 'check-cardiohands.cjs', 'check-contrast.cjs',
-  'check-corner.cjs', 'check-cut.cjs', 'check-data.cjs',
-  'check-datehands.cjs', 'check-dayflip.cjs', 'check-daygap.cjs',
-  'check-dead.cjs', 'check-devframe.cjs', 'check-export.cjs',
-  'check-font.cjs', 'check-fontfeat.cjs', 'check-gone.cjs',
-  'check-hooks.cjs', 'check-imports.cjs', 'check-isoday.cjs',
-  'check-keytap.cjs', 'check-label.cjs', 'check-lists.cjs',
-  'check-loadfail.cjs', 'check-logo.cjs', 'check-logtypes.cjs',
-  'check-name.cjs', 'check-nav.cjs', 'check-phone.cjs',
-  'check-reach.cjs', 'check-samekey.cjs', 'check-samename.cjs',
-  'check-screens.cjs', 'check-scroll.cjs', 'check-stuck.cjs',
-  'check-take.cjs', 'check-tap.cjs', 'check-threestate.cjs',
+  'check-brand.cjs', 'check-cardiohands.cjs', 'check-corner.cjs',
+  'check-cut.cjs', 'check-data.cjs', 'check-datehands.cjs',
+  'check-dayflip.cjs', 'check-daygap.cjs', 'check-dead.cjs',
+  'check-devframe.cjs', 'check-export.cjs', 'check-font.cjs',
+  'check-fontfeat.cjs', 'check-gone.cjs', 'check-hooks.cjs',
+  'check-imports.cjs', 'check-isoday.cjs', 'check-keytap.cjs',
+  'check-lists.cjs', 'check-loadfail.cjs', 'check-logo.cjs',
+  'check-logtypes.cjs', 'check-name.cjs', 'check-nav.cjs',
+  'check-phone.cjs', 'check-samekey.cjs', 'check-samename.cjs',
+  'check-stuck.cjs', 'check-take.cjs', 'check-threestate.cjs',
   'check-watch.cjs', 'check-weight.cjs', 'check-weighthands.cjs',
 ];
 

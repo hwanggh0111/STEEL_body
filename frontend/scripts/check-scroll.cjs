@@ -66,7 +66,12 @@ function walk(dir, out = []) {
 const HOT = ['scroll', 'touchstart', 'touchmove', 'wheel'];
 
 const found = [];
+// ★ **모집단을 센다** (2026-12-01 · 맵시 · `check-census` 규칙).
+// 이 자는 「뜨거운 이벤트를 막는 손 없이 듣는 자리가 없다」를 말한다 — 훑기가 꺼지면
+// 한 자리도 안 읽고 「없다」로 통과하고, **손가락에 붙어 안 움직이는 화면**이 남는다
+let 본파일 = 0;
 for (const file of walk(SRC)) {
+  본파일 += 1;
   const raw = fs.readFileSync(file, 'utf8');
   const src = stripComments(raw);
   const rel = path.relative(path.join(__dirname, '..'), file).split(path.sep).join('/');
@@ -102,6 +107,9 @@ console.log('');
 // 「0 건」은 **진짜로 없는 것**이다. 정규식이 깨지면 보기에서 먼저 걸린다.
 const SAMPLE = "window.addEventListener('scroll', onScroll, { passive: true });";
 const sampleHit = new RegExp("addEventListener\\(\\s*'scroll'[^)]*\\)").test(SAMPLE);
+// 자기 시험(아래)은 **정규식이 안 썩었나**를 보고, 이 줄은 **글을 읽기는 했나**를
+// 본다. 둘은 다른 질문이다 — 정규식이 멀쩡해도 파일을 0개 읽으면 0건이 나온다
+ok(`★ 모집단이 살아 있다 — 읽은 파일 ${본파일}개`, 본파일 > 60, true);
 ok('정규식이 보기를 찾는다 (자기 시험)', sampleHit, true);
 
 if (found.length === 0) {

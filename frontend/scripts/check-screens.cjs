@@ -509,6 +509,12 @@ console.log('── 「어느 날 적는가」 칸이 자정을 따라가고 테
     }
   })(path.join(__dirname, '..', 'src'));
   const EXEMPT = ['src/components/admin/MaintAdmin.jsx', 'src/pages/TrainPage.jsx'];
+  // ★ **모집단을 센다** (2026-12-01 · 맵시 · `check-census` 규칙).
+  // 아래 줄은 「우리가 모르는 날짜 칸 화면이 없다」를 말한다. 훑기가 꺼지면
+  // `withDate` 가 비어 **「다 알고 있다」로 통과**하고, 새로 생긴 날짜 칸이 자정
+  // 따라가기 밖에 조용히 남는다. 지금 `WRITERS` 가 다섯이니 선은 그 아래로 둔다
+  ok(`★ 모집단이 살아 있다 — 날짜 칸을 가진 화면 ${withDate.length}개`,
+    withDate.length >= 3, true);
   ok('날짜 칸을 가진 화면을 다 알고 있다',
     withDate.filter((f) => !WRITERS.includes(f) && !EXEMPT.includes(f)), []);
 
