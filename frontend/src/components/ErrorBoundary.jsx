@@ -25,9 +25,36 @@ export function isStaleChunk(err) {
 // 그때는 안내를 띄우고 사람에게 넘긴다
 const RELOAD_KEY = 'sb_reloaded_for_error';
 
+// ── **「한 세션에 한 번」이 아니라 「한 사고에 한 번」이다** ── (2026-12-01 · 맵시)
+//
+// 표에 `'1'` 을 적고 **세션 내내** 그것만 봤다. 그래서 **낫고 난 뒤에도 표가 남아**
+// 같은 세션의 **두 번째 배포에서는 저절로 안 나았다** — 사람은 오류 화면을 본다.
+//
+// 드문 꼴이 아니다. ⑴ 이 앱은 **운동하면서 켜 둔다**(탭이 한 시간씩 산다)
+// ⑵ `render.yaml` 이 `autoDeploy: true` 라 **push 마다 라이브가 지어진다** —
+// 12/1 오전에만 세 번 나갔다. ⑶ 배포가 나가면 **옛 조각 주소는 404 가 된다**
+// (그날 받아서 확인했다: `/assets/index-BcyKdicx.js` → 404). 안 열어본 탭을 누르는
+// 순간이 그 자리다.
+//
+// 그래서 **시각을 적고 창으로 본다.** 고리는 「새로고침하자마자 또 터지는 것」이라
+// **창 안**이고, 두 번째 배포는 **창 밖**이다. 창을 1분으로 둔다 — 새로 받아 뜨는 데
+// 1분이 걸리는 망은 없고, 사람이 배포 둘을 1분 안에 만나는 일도 없다.
+const RELOAD_WINDOW_MS = 60_000;
+
 function reloadedAlready() {
   try {
-    return sessionStorage.getItem(RELOAD_KEY) === '1';
+    const 적힌것 = sessionStorage.getItem(RELOAD_KEY);
+    if (!적힌것) return false;
+    // ★ **옛 판이 적어둔 `'1'` 이 남아 있을 수 있다** — 판이 바뀌는 바로 그 세션이
+    // 이 손을 가장 많이 쓰는 세션이다. `Number('1')` 은 **수로는 멀쩡해서**
+    // 1970년으로 읽히고, 그러면 「창 밖」이 되어 **새로고침을 허락한다** — 고리다.
+    // (내 자가 이 구멍을 잡았다: `--되돌려` 의 `'1'` 꼴이 2번·3번을 냈다.)
+    // 그래서 **시각으로 말이 되는 수**만 시각으로 본다. 아니면 **했다고 본다** —
+    // 고리에 갇히는 쪽보다 안내를 보는 쪽이 낫다
+    const 때 = Number(적힌것);
+    const 시각인가 = Number.isFinite(때) && 때 > 1_577_836_800_000;   // 2020-01-01 보다 뒤
+    if (!시각인가) return true;
+    return Date.now() - 때 < RELOAD_WINDOW_MS;
   } catch {
     // 저장소를 막아둔 브라우저. 확인할 길이 없으면 새로고침을 안 한다 —
     // 고리에 갇히는 것보다 안내를 보는 편이 낫다
@@ -37,7 +64,7 @@ function reloadedAlready() {
 
 function markReloaded() {
   try {
-    sessionStorage.setItem(RELOAD_KEY, '1');
+    sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
     return true;
   } catch {
     return false;
