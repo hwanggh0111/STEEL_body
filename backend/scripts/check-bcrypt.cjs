@@ -119,12 +119,18 @@ const 훑 = (d) => {
     if (e.isDirectory()) { if (e.name !== 'node_modules') 훑(p); continue; }
     if (!/\.js$/.test(e.name)) continue;
     if (p === SEC) continue;                                  // 적는 자리 자신
+    읽은파일 += 1;
     const 글 = fs.readFileSync(p, 'utf8');
     // `bcrypt.hash(무엇, 숫자)` 처럼 **수를 손으로 적은** 자리를 찾는다
     if (/bcrypt\.hash\([^)]*,\s*\d+\s*\)/.test(글)) 박힌곳.push(path.relative(ROOT, p).replace(/\\/g, '/'));
   }
 };
+let 읽은파일 = 0;
 훑(path.join(ROOT, 'backend', 'src'));
+// ★ **모집단** — 아래 「없다」는 읽은 것이 있을 때만 뜻이 있다 (2026-12-01 · 벼림).
+// 훑기가 조용히 0개를 돌면 **바퀴 수를 손으로 적은 자리**를 하나도 안 보고 통과한다 —
+// 그 자리가 생기면 비밀번호가 약해지는데 아무도 모른다
+ok('모집단 — 서버 파일을 몇 개 읽었나', 읽은파일 > 20, true);
 ok('★ 바퀴 수를 손으로 적은 자리가 없다', 박힌곳, []);
 
 console.log(bad === 0 ? '\n모두 통과' : `\n${bad}건 FAIL`);

@@ -138,10 +138,15 @@ const SCRIPTS = path.join(ROOT, 'backend', 'scripts');
 // **이 자 자신은 뺀다** — `--되돌려` 가 쓰는 되돌림 글자를 들고 있다(위 ①②를
 // 울려 보는 그 수다). 띄우는 자리가 아니라 **시험 거리**다.
 const 나 = path.basename(__filename);
+const 읽은자수 = fs.readdirSync(SCRIPTS).filter((f) => /\.(c?js|mjs)$/.test(f)).length;
 const 박은것 = fs.readdirSync(SCRIPTS)
   .filter((f) => /\.(c?js|mjs)$/.test(f) && f !== 나)
   .filter((f) => /--max-old-space-size=\d/.test(주석걷기(fs.readFileSync(path.join(SCRIPTS, f), 'utf8'))))
   .sort();
+// ★ **모집단** — 아래 둘은 **훑은 것이 있을 때만** 뜻이 있다 (2026-12-01 · 벼림).
+// 12/1 에 정석이 이 전수를 세운 까닭이 **`boot.cjs` 가 깃발 256 을 박아 띄우던 것**이다.
+// 훑기가 조용히 0개를 돌면 그 꼴이 다시 생겨도 「박아 쓴 자가 없다」로 통과한다
+ok('모집단 — `scripts/` 를 몇 개 읽었나', 읽은자수 > 50, true);
 ok('★ `scripts/` 에 깃발을 박아 쓴 자가 없다 (`render.yaml` 에서 읽어야 한다)', 박은것, []);
 if (박은것.length) {
   console.log('       박아 쓴 자리: ' + 박은것.join(' · ')

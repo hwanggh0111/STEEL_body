@@ -207,11 +207,13 @@ console.log('── 폰에 뜨는 말에 괄호가 없나 ── (2026-10-21)');
   const BRACKET = /(이\(가\)|은\(는\)|을\(를\)|와\(과\)|\(으\)로)/;
   const srcDir = path.join(__dirname, '..', 'src');
   const said = [];
+  let 읽은서버파일 = 0;
   (function walk(d) {
     for (const n of fs.readdirSync(d)) {
       const f = path.join(d, n);
       if (fs.statSync(f).isDirectory()) walk(f);
       else if (/\.c?js$/.test(n)) {
+        읽은서버파일 += 1;
         // 주석은 뺀다 — 거기서는 그 괄호를 **이야기**한다
         const body = fs.readFileSync(f, 'utf-8').replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
         const m = body.match(BRACKET);
@@ -219,6 +221,10 @@ console.log('── 폰에 뜨는 말에 괄호가 없나 ── (2026-10-21)');
       }
     }
   })(srcDir);
+  // ★ **모집단** — 아래 「괄호가 없다」는 **읽은 것이 있을 때만** 뜻이 있다
+  // (2026-12-01 · 벼림). 훑기가 조용히 0개를 돌면 사람에게 「이(가)」가 그대로 나가는데
+  // 자는 **눈먼 0** 으로 통과한다
+  ok('모집단 — 서버 파일을 몇 개 읽었나', 읽은서버파일 > 20, true);
   ok('서버가 보내는 말에 괄호가 없다', said, []);
 
   // ── 조사 표가 두 벌이다. 답이 같은가 ──

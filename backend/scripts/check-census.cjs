@@ -21,10 +21,15 @@ const ok = (name, got, want) => {
 };
 
 /**
- * ── **아직 안 메운 옛 자 (backend)** ── (2026-12-01 기준 일곱)
+ * ── **아직 안 메운 옛 자 (backend)** ── (2026-12-01 밤 기준 **하나**)
  *
  * 여기 적힌 것은 **봐주는 것이 아니라 빚이다.** 하나 메울 때마다 이 줄에서 빼라 —
- * 안 빼면 몸통의 ⑵ 가 FAIL 로 운다(오늘 그것이 네 번 울어서 네 줄을 뺐다).
+ * 안 빼면 몸통의 ⑵ 가 FAIL 로 운다(오늘 그것이 **다섯 번** 울어서 열세 줄을 뺐다).
+ *
+ * ★ 갚는 **순서**는 「쉬운 것부터」가 아니라 **「거짓으로 통과했을 때 사람이 가장
+ * 다치는 것부터」**다(맵시가 세운 기준). 그래서 보안 쪽(`check-tokenblock` 의 열쇠
+ * 찍는 자리 · `check-bcrypt` 의 바퀴 수 박힌 자리)과 사람에게 나가는 말
+ * (`check-reminder` 의 「이(가)」)을 먼저 갚았다.
  *
  *     ok('모집단 — 무엇을 몇 개 읽었나', 센것 > N, true);
  *
@@ -32,13 +37,7 @@ const ok = (name, got, want) => {
  * 봤다. **화면이 하나 줄 때마다 우는 자는 사람이 꺼버린다.**
  */
 const 옛자 = [
-  'check-bcrypt.cjs',
   'check-benchenv.cjs',   // ★ 정석이 12/1 에 만진 파일 — 손 뗀 뒤 맵시가 가져간다
-  'check-heapcap.cjs',
-  'check-join.cjs',
-  'check-pickport.cjs',
-  'check-reminder.cjs',
-  'check-tokenblock.cjs',
 ];
 
 /**

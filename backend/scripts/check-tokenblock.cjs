@@ -179,7 +179,7 @@ const 훑 = (d) => {
 훑(path.join(ROOT, 'backend', 'src'));
 부르는자리.sort((a, b) => a.파일.localeCompare(b.파일));
 for (const z of 부르는자리) console.log('       ' + (z.다룬다 ? '다룬다  ' : '안 다룬다') + '  ' + z.파일);
-ok('열쇠를 찍는 자리를 찾았다', 부르는자리.length > 0, true);
+ok('모집단 — 열쇠를 찍는 자리를 찾았다', 부르는자리.length > 0, true);
 ok('★ 부르는 자리가 **전부** 막힘을 다룬다',
   부르는자리.filter((z) => !z.다룬다).map((z) => z.파일), []);
 

@@ -52,7 +52,7 @@ const 띄우는자 = fs.readdirSync(DIR)
   .sort();
 
 console.log('── 포트를 고르는 자 ──');
-ok('포트를 고르는 자를 찾았다', 띄우는자.length > 0, true);
+ok('모집단 — 포트를 고르는 자를 찾았다', 띄우는자.length > 0, true);
 console.log('       ' + 띄우는자.join(' '));
 
 // ── ① 옛 꼴(안 답하면 빈 것)이 남아 있지 않은가 ───────────────────────────

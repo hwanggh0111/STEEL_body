@@ -241,7 +241,7 @@ async function run() {
         }))
         .filter(({ code }) => /auth\/register/.test(code));
 
-      ok('가입을 부르는 검사를 찾았다', callers.length > 0, true);
+      ok('모집단 — 가입을 부르는 검사를 찾았다', callers.length > 0, true);
       for (const { name, code } of callers) {
         ok('  ' + name + ' 이 번호도 받는다', /send-code/.test(code), true);
       }
