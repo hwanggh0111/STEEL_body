@@ -83,7 +83,24 @@ function 걷기(d, out = []) {
 // `client.get('/길')` · `client.post(`/길/${id}`, 몸통)` · `client.patch('/길/' + id, ...)`
 const 부름꼴 = /\bclient\s*\.\s*(get|post|put|patch|delete)\s*\(\s*([`'"])([^`'"]*)\2/g;
 // 길을 변수로만 넘기는 꼴 — 글로는 못 읽는다. **세어서 적는다**
-const 못읽는꼴 = /\bclient\s*\.\s*(get|post|put|patch|delete)\s*\(\s*(?![`'"])[A-Za-z_$]/g;
+//
+// ── ★ **`[A-Za-z_$]` 로 적었더니 한글 변수를 못 읽었다** ── (12/2 · 근호가 짚었다)
+//
+// `client.get(어디)` 는 **읽히지도 않고 「못 읽은 자리」로도 안 세졌다** — 양쪽에서
+// 빠졌다. 그러면 끝줄의 `못 읽은 자리 0개` 가 **거짓말**이 된다. 「못 본 것을
+// 세어서 적는다」는 내가 오늘 세운 축인데 **내 자가 그 축을 어기고 있었다.**
+// **이 집은 한글 이름을 상시 쓴다.**
+//
+// 지금 실측은 **변수로 넘기는 자리 0**(글자 145 · 변수 0)이라 오늘 놓친 것은 없다.
+// 그래도 식을 **「따옴표가 아니면 못 읽은 것」**으로 고친다 — 글자 갈래를 하나씩
+// 적어 나가는 쪽은 **또 빠진다**(한글이 그랬다).
+const 못읽는꼴 = /\bclient\s*\.\s*(?:get|post|put|patch|delete)\s*\(\s*(?![`'"])/g;
+// ★ `axios` 를 직접 부르는 자리는 **글자로 적혀 있어도 견줄 수 없다** — `client` 는
+// `baseURL: '/api'` 를 쥐고 있고 날 `axios` 는 안 쥔다(`src/api/client.js:19`).
+// 같은 자리로 묶으면 `/api/api/…` 가 된다. 그래서 **글자든 변수든 전부 「못 읽은
+// 것」으로 센다** — 근호가 `client.js:102` 의 `axios.post((VITE_API_URL||'/api')
+// + '/auth/refresh')` 를 찾아 짚었다. 오늘 그 길은 서버에 있다(`auth.js:649`)
+const axios꼴 = /\baxios\s*\.\s*(?:get|post|put|patch|delete)\s*\(/g;
 
 function 화면부름걷기() {
   const files = 걷기(앞);
@@ -95,6 +112,7 @@ function 화면부름걷기() {
       부름.push({ f: path.relative(ROOT, f).split(path.sep).join('/'), 손: m[1].toUpperCase(), 날것: m[3] });
     }
     for (const _ of s.matchAll(못읽는꼴)) 못읽음 += 1;
+    for (const _ of s.matchAll(axios꼴)) 못읽음 += 1;
   }
   return { 부름, 못읽음, 파일수: files.length };
 }
