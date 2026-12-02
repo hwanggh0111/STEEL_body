@@ -92,6 +92,8 @@ const ran = [];
 const failed = [];
 const crashed = [];
 const skipped = [];
+// ★ 자가 FAIL 을 찍고도 0 으로 끝난 것 — **통과로 세지 않는다** (12/02 · 맵시)
+const 거짓통과 = [];
 
 for (const f of files) {
   if (SKIP[f]) { skipped.push(f); continue; }
@@ -99,7 +101,21 @@ for (const f of files) {
   const out = (r.stdout || '') + (r.stderr || '');
   process.stdout.write(out);
   ran.push(f);
-  if (r.status === 0) continue;
+  // ── ★ **0 으로 끝났다고 묻지 않으면, FAIL 을 찍고도 통과로 센다** ──
+  //     (2026-12-02 · 맵시 · 정석이 `probe-live` 에서 찾은 꼴의 화면 쪽 대응)
+  //
+  // 정석이 **「429 로 두드려 보지도 못한 길」을 전수 통과로 세던 셈**을 찾았다
+  // (`판.length - FAIL.length`). 여기 셈도 뺄셈이다 — `ran - failed - crashed`.
+  // 뺄셈은 **셋 중 어디에도 안 들어간 것을 조용히 통과로 돌린다.**
+  //
+  // 그 자리가 실제로 하나 있다: **자가 `FAIL` 을 찍고도 `exit 0` 으로 끝나는 꼴.**
+  // 자가 제 `bad` 를 세고 `process.exitCode` 를 안 걸면 그렇게 된다 — 이 집 자 230개가
+  // 그 손을 **각자** 적는다. 그때 묶음은 **「통과」라고 적고 사람은 FAIL 글자를 지나친다**
+  // (출력이 2천 줄이다). 지금은 그런 자가 0개인데, **없다는 것과 안 본다는 것은 다르다.**
+  if (r.status === 0) {
+    if (/^FAIL/m.test(out)) 거짓통과.push(f);
+    continue;
+  }
   // **FAIL 로 끝난 것과 터진 것을 가른다** — 터진 것은 그 검사가 아무것도 안 본 것이다
   if (/^FAIL/m.test(out)) failed.push(f);
   else crashed.push(f);
@@ -108,8 +124,17 @@ for (const f of files) {
 const line = '─'.repeat(58);
 console.log('');
 console.log(line);
-console.log('돌린 검사 ' + ran.length + '개 · 통과 ' + (ran.length - failed.length - crashed.length)
-  + ' · FAIL ' + failed.length + ' · **터진 것** ' + crashed.length + ' · 건너뜀 ' + skipped.length);
+console.log('돌린 검사 ' + ran.length + '개 · 통과 '
+  + (ran.length - failed.length - crashed.length - 거짓통과.length)
+  + ' · FAIL ' + failed.length + ' · **터진 것** ' + crashed.length
+  + (거짓통과.length ? ' · **FAIL 을 찍고 0 으로 끝난 것** ' + 거짓통과.length : '')
+  + ' · 건너뜀 ' + skipped.length);
+if (거짓통과.length) {
+  console.log('  거짓 통과: ' + 거짓통과.join(' '));
+  console.log('          ↑ **그 자는 FAIL 을 찍고도 `exit 0` 으로 끝났다.** 자 안에서');
+  console.log('            `process.exitCode = bad === 0 ? 0 : 1` 를 빠뜨린 것이다 —');
+  console.log('            안 세면 묶음이 그 자를 **통과로 적는다**');
+}
 if (failed.length) console.log('  FAIL  : ' + failed.join(' '));
 if (crashed.length) {
   console.log('  터졌다: ' + crashed.join(' '));
@@ -124,6 +149,8 @@ if (안돈것.length) {
 }
 console.log(line);
 
-const bad = failed.length + crashed.length;
+// ★ 거짓 통과도 **실패로 센다** — 세지 않으면 묶음이 0 으로 끝나고, 위에 적은 줄은
+// 2천 줄 출력 속 한 줄이 된다(사람은 맨 끝의 「모두 통과」만 읽는다)
+const bad = failed.length + crashed.length + 거짓통과.length;
 console.log(bad === 0 ? '모두 통과' : bad + '개 검사가 통과하지 못했다');
 process.exit(bad === 0 ? 0 : 1);
