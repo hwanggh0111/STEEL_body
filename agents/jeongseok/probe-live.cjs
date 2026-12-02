@@ -171,18 +171,45 @@ async function 치기(손, 길, 몸통) {
     else if (s >= 200 && s < 300 && !공개인가(r)) 열린것.push(`${r.손} ${r.길} → ${s}`);
     await 쉼(45);   // 내가 상한에 걸리지 않게
   }
+  // ── ★ **429 는 「5xx 아님」이 아니다 — 판정이 아예 없는 것이다** ── (2026-12-02)
+  //
+  // 여태 429 를 「적어만 둔다」로 흘리면서 판정 줄에는 **`${길들.length}길 전수`**
+  // 라고 적었다. 상한에 걸려 **두드려 보지도 못한 길**까지 전수에 넣어 PASS 로
+  // 적는 꼴이다 — 오늘 내가 개발 백엔드에 1,079번을 쏘다 **100번째 뒤 전부가
+  // 429** 였는데도 「5xx 0건」이 나오는 것을 보고 잡았다(global: 60초에 100회).
+  // 그 판은 셈만 살아 있고 판정은 죽어 있었다.
+  //
+  // 그래서 **판정한 모집단은 「두드려 답을 받은 길」**이고, 429 가 하나라도 있으면
+  // 그만큼은 **미검증**으로 따로 세운다. 「0건」이 「본 적 없음」을 덮지 않게 한다.
+  const 판정된길 = 길들.length - 막힌것.length;
+  const 모집단말 = 막힌것.length
+    ? `${판정된길}/${길들.length}길 — **${막힌것.length}길은 429 로 미검증**`
+    : `${길들.length}길 전수`;
+
   add('길', '★ 5xx 가 없다', 터진것.length ? 'FAIL' : 'PASS',
-    터진것.length ? `${터진것.length}건 — ${터진것.slice(0, 6).join(' | ')}` : `${길들.length}길 전수`);
-  say(`  ${터진것.length ? 'FAIL' : 'OK  '} ★ 5xx 가 없다 — ${길들.length}길 전수` + (터진것.length ? ` · **${터진것.length}건**` : ''));
+    터진것.length ? `${터진것.length}건 — ${터진것.slice(0, 6).join(' | ')}` : 모집단말);
+  say(`  ${터진것.length ? 'FAIL' : 'OK  '} ★ 5xx 가 없다 — ${모집단말}` + (터진것.length ? ` · **${터진것.length}건**` : ''));
   for (const x of 터진것) say('        ' + x);
 
   add('길', '★ 로그인 없이 열리는 길이 없다', 열린것.length ? 'FAIL' : 'PASS',
-    열린것.length ? `${열린것.length}건 — ${열린것.slice(0, 8).join(' | ')}` : `공개로 적어 비킨 ${공개.length}자리 말고는 없다`);
+    열린것.length ? `${열린것.length}건 — ${열린것.slice(0, 8).join(' | ')}` : `공개로 적어 비킨 ${공개.length}자리 말고는 없다 (${모집단말})`);
   say(`  ${열린것.length ? 'FAIL' : 'OK  '} ★ 로그인 없이 열리는 길이 없다` + (열린것.length ? ` · **${열린것.length}건**` : ''));
   for (const x of 열린것) say('        ' + x);
 
-  say(`       (적어만 둔다: 길 없음 ${없는것.length} · 내가 너무 빨리 쳐서 막힘 ${막힌것.length})`);
-  if (막힌것.length) say('        ★ 막힌 것이 있으면 그 길은 **미검증**이다 — 쉼을 늘려 다시 돈다');
+  // 모집단이 통째로 비면 위의 두 PASS 는 **아무것도 안 본 PASS** 다
+  add('길', '★ 두드려 판정된 길이 있다 (모집단이 살아 있다)', 판정된길 > 0 ? 'PASS' : 'FAIL',
+    `${판정된길}길`);
+  say(`  ${판정된길 > 0 ? 'OK  ' : 'FAIL'} ★ 두드려 판정된 길이 있다 — ${판정된길}길`);
+
+  // 429 가 있으면 그만큼은 **판정 못 한 것**으로 올린다 — 「적어만 둔다」로 흘리지 않는다
+  if (막힌것.length) {
+    add('길', '★ 429 로 못 본 길이 없다', 'SKIP',
+      `${막힌것.length}길 미검증 — ${막힌것.slice(0, 8).join(' | ')}`);
+    say(`  SKIP ★ 429 로 못 본 길이 ${막힌것.length}길 — **그 길은 판정이 없다.** 쉼을 늘려 다시 돈다`);
+    for (const x of 막힌것.slice(0, 8)) say('        ' + x);
+  }
+
+  say(`       (적어만 둔다: 길 없음 ${없는것.length})`);
 
   // ── ② 화면 주소가 HTML 을 주는가 ──
   //
@@ -227,11 +254,19 @@ async function 치기(손, 길, 몸통) {
 
   // ── 셈 ──
   const F = 판.filter((x) => x.판정 === 'FAIL');
+  // **건너뜀을 PASS 로 세지 않는다** — `판.length - F.length` 로 세면 미검증이
+  // 통과로 적힌다. 그러면 「전수 통과」가 「본 것은 다 통과」가 아니라
+  // 「본 것이 없어도 통과」가 된다 (2026-12-02)
+  const S = 판.filter((x) => x.판정 === 'SKIP');
+  const P = 판.filter((x) => x.판정 === 'PASS');
   if (JSON질) { console.log(JSON.stringify({ 곳: LIVE, 판 }, null, 1)); process.exit(F.length ? 1 : 0); }
   say('\n' + '─'.repeat(62));
-  say(`판정한 항목 ${판.length} · PASS ${판.length - F.length} · **FAIL ${F.length}**`);
+  say(`판정한 항목 ${P.length + F.length} · PASS ${P.length} · **FAIL ${F.length}**`
+    + (S.length ? ` · 건너뜀(미검증) ${S.length}` : ''));
   for (const f of F) say(`  FAIL  [${f.갈래}] ${f.이름} — ${f.말}`);
+  for (const s of S) say(`  SKIP  [${s.갈래}] ${s.이름} — ${s.말}`);
   say('─'.repeat(62));
-  say(F.length ? `${F.length}건이 통과하지 못했다` : '배포판 전수 통과');
+  say(F.length ? `${F.length}건이 통과하지 못했다`
+    : (S.length ? `본 것은 전부 통과 — 다만 **${S.length}건은 못 봤다**` : '배포판 전수 통과'));
   process.exit(F.length ? 1 : 0);
 })();
