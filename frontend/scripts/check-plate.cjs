@@ -51,6 +51,9 @@ for (const bar of [20, 15]) {
     if (r.total > t + 1e-9) wrong.push(`${t}kg: ${r.total} 로 **넘겼다**`);
   }
   ok(`${bar}kg 바 — 20~300kg 전부 맞는다`, wrong.slice(0, 5), []);
+  // 자른 목록은 **몇 곳인지 같이 말해야 한다** — 100곳인데 5곳으로 읽으면 「거의
+  // 다 됐다」가 된다 (2026-12-02, 벼림 · 맵시가 넘긴 빚 · `check-type:122` 꼴)
+  if (wrong.length > 5) console.log('     … 모두 ' + wrong.length + '곳 (5곳만 보여줬다)');
 }
 
 console.log('\n── 몰래 반올림하지 않는가 ──');
@@ -190,6 +193,7 @@ for (const e of dict) {
   }
 }
 ok(`꾸며 적은 ${dict.length * WRAP.length}가지가 바벨로 뒤집히지 않는다`, flipped.slice(0, 5), []);
+if (flipped.length > 5) console.log('     … 모두 ' + flipped.length + '곳 (5곳만 보여줬다)');
 
 // **홈트 프로그램의 동작에는 바벨이 없다** — 집에 바벨이 없다
 const H = bundle('src/data/homeworkoutPrograms.js', '.plate-home.cjs');
@@ -250,6 +254,9 @@ for (const plates of SETS) {
   }
 }
 ok(`${combos.toLocaleString()}가지가 전부 맞는다`, wrongAll.slice(0, 3), []);
+// 원판 수가 큰 자다 — 제목이 조합 수를 말하면서 어긋남은 셋만 보여주면
+// 잘린 수가 **거짓 진척**으로 읽힌다 (맵시 넘김 · 2026-12-02 벼림)
+if (wrongAll.length > 3) console.log('     … 모두 ' + wrongAll.length + '곳 (3곳만 보여줬다)');
 
 // 워밍업 줄마다 **꽂을 것을 말할 수 있나** (빈 줄이면 바 앞에서 또 암산한다)
 const noText = [];
@@ -261,6 +268,7 @@ for (const bar of [20, 15]) {
   }
 }
 ok('워밍업 줄마다 꽂을 것을 말한다', noText.slice(0, 3), []);
+if (noText.length > 3) console.log('     … 모두 ' + noText.length + '곳 (3곳만 보여줬다)');
 
 console.log('\n' + (bad ? `${bad}건 어긋남` : '전부 통과'));
 process.exit(bad ? 1 : 0);
