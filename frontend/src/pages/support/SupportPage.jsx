@@ -27,10 +27,29 @@ const CHANGES_SHOWN = 6;
 // 어디까지 읽었는지. 답변이 달린 시각(ISO)을 그대로 넣어두고 그보다 새 것이 있으면 알린다
 const SEEN_REPLY_KEY = SEEN_REPLY_LS_KEY;
 
+// ── 섹션 머리 ── (2026-12-02 · 맵시 · 주인 「살짝 깔끔하게」 · 시안 A+B)
+//
+// 자간이 **3** 이었다. 열한 자짜리 라벨이 그만큼 벌어지면 글자가 흩어져 **읽는 데 눈이
+// 한 번 멈춘다** — 장식으로는 맞고 읽기로는 틀리다. 2.2 로 좁히고 굵기를 600 으로
+// 올려, 작아도 또렷하게 한 덩이로 읽히게 한다.
+//
+// 그리고 **금실 한 줄**(3×15)을 앞에 세운다. 이 앱의 다른 화면은 제목을 그렇게
+// 세운다(`.st` — 측정 · 루틴 · 몸 지도). 고객센터만 라벨이 홀로 떠 있어서 **같은 앱의
+// 다른 장처럼 보이지 않았다.** 색은 금 한 칸뿐이라 섹션이 셋이어도 시끄럽지 않다.
+const SEC_GAP = 32;   // 섹션 사이 간격 — 28 · 34 · 40 이 섞여 있어 아래로 갈수록 숨이 늘어졌다
+
 function Sec({ children }) {
   return (
-    <div style={{ fontSize: 11, letterSpacing: 3, color: 'var(--text-muted)', marginBottom: 20 }}>
-      {children}
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+      <span aria-hidden="true" style={{
+        width: 3, height: 15, background: 'var(--accent)', flexShrink: 0, display: 'block',
+      }} />
+      <span style={{
+        // 시안에서는 11.5 로 그렸는데 `check-type` 이 바로 잡았다 — **글자 크기는 일곱
+        // 단에 모여 있고 0.5 는 쓰지 않는다**(눈에 안 보여서 조용히 다시 들어온다).
+        // 12 로 올린다: 굵기 600 이라 11 보다 이쪽이 또렷하다
+        fontSize: 12, fontWeight: 600, letterSpacing: 2.2, color: 'var(--text-secondary)',
+      }}>{children}</span>
     </div>
   );
 }
@@ -161,7 +180,7 @@ export default function SupportPage() {
   return (
     <div style={{ paddingBottom: 20 }}>
       {/* 이 페이지가 하는 일을 한 문장으로. 감성 문구는 아래 「이 앱은」으로 내렸다 */}
-      <div style={{ marginBottom: 28 }}>
+      <div style={{ marginBottom: SEC_GAP }}>
         <h2 style={{
           fontFamily: "'Bebas Neue', 'BI Sans KR', sans-serif", fontSize: 26, letterSpacing: 3,
           color: 'var(--accent)', margin: '0 0 8px',
@@ -182,7 +201,7 @@ export default function SupportPage() {
           onKeyDown={onEnterSpace(() => { openReport(); })}
           style={{
             borderLeft: `2px solid ${hasNewReply ? 'var(--accent)' : 'var(--border-hover)'}`,
-            paddingLeft: 18, marginBottom: 28, cursor: 'pointer',
+            paddingLeft: 18, marginBottom: SEC_GAP, cursor: 'pointer',
             display: 'flex', alignItems: 'center', gap: 12,
           }}
         >
@@ -209,7 +228,7 @@ export default function SupportPage() {
           잡혀 있을 때만 나온다 */}
       {soon.length > 0 && (
         <div style={{
-          borderLeft: '2px solid var(--warning)', paddingLeft: 18, marginBottom: 28,
+          borderLeft: '2px solid var(--warning)', paddingLeft: 18, marginBottom: SEC_GAP,
         }}>
           <div style={{ fontSize: 11, letterSpacing: 2, color: 'var(--warning)', marginBottom: 8 }}>점검 예정</div>
           {soon.slice(0, 3).map((sc, i) => (
@@ -222,9 +241,9 @@ export default function SupportPage() {
       )}
 
       {/* 무엇을 도와드릴까요 — 갈래를 밖에서 고른다 */}
-      <div style={{ marginBottom: 34 }}>
+      <div style={{ marginBottom: SEC_GAP }}>
         <Sec>무엇을 도와드릴까요</Sec>
-        {HELP.map(h => (
+        {HELP.map((h, i) => (
           <div
             key={h.kind}
             role="button"
@@ -233,7 +252,12 @@ export default function SupportPage() {
             onKeyDown={onEnterSpace(() => { openReport(h.kind); })}
             style={{
               display: 'flex', alignItems: 'center', gap: 14, cursor: 'pointer',
-              padding: '15px 0', borderBottom: '1px solid var(--border)',
+              // ── **마지막 줄은 밑선을 안 긋는다** ── (2026-12-02 · 맵시)
+              // 줄 사이를 가르는 선과 **섹션을 가르는 선**이 같은 색·같은 굵기였다.
+              // 그래서 섹션 경계가 줄 경계와 같은 무게로 보였다 — 묶음이 어디서
+              // 끝나는지 눈이 못 가른다. 경계는 **여백**(SEC_GAP)이 맡는다
+              padding: '15px 0',
+              borderBottom: i === HELP.length - 1 ? 'none' : '1px solid var(--border-soft)',
             }}
           >
             <span style={{ flexShrink: 0, color: 'var(--accent)' }} aria-hidden="true">
@@ -249,7 +273,7 @@ export default function SupportPage() {
       </div>
 
       {/* 제보함 — 갈래를 누르면 여기가 그 유형으로 열린다 */}
-      <div ref={reportRef} style={{ scrollMarginTop: 12, marginBottom: reportOpen ? 40 : 34 }}>
+      <div ref={reportRef} style={{ scrollMarginTop: 12, marginBottom: reportOpen ? SEC_GAP + 8 : SEC_GAP }}>
         {reportOpen ? (
           <>
             <div style={{
@@ -281,13 +305,17 @@ export default function SupportPage() {
               <NavIcon name="inbox" size={18} />
             </span>
             <span>보낸 제보 보기 · 직접 쓰기</span>
-            <span style={{ marginLeft: 'auto', color: 'var(--text-muted)', fontSize: 14 }}>+</span>
+            {/* ── **가는 것과 펼치는 것을 가른다** ── (2026-12-02 · 맵시)
+                이 단추는 `+` 였다. 그런데 이 화면에서 `+` 는 **그 자리에서 펼쳐지는
+                것**의 표시다(자주 묻는 것 · 최근 바뀐 것). 제보함은 펼치는 것이
+                아니라 **다른 자리로 데려가는 것**이라 `›` 가 맞다 */}
+            <span style={{ marginLeft: 'auto', color: 'var(--text-muted)', fontSize: 14 }}>&rsaquo;</span>
           </button>
         )}
       </div>
 
       {/* 자주 묻는 것 — 같은 질문이 문의로 반복되면 여기로 올린다 */}
-      <div style={{ marginBottom: 40 }}>
+      <div style={{ marginBottom: SEC_GAP }}>
         <Sec>자주 묻는 것</Sec>
 
         {/* 찾기.
@@ -336,10 +364,13 @@ export default function SupportPage() {
 
         {/* **펼친 것을 순번이 아니라 질문으로 기억한다.** 순번으로 두면 찾기를 치는 순간
             목록이 줄어들면서 같은 순번의 **다른 질문**이 펼쳐져 있었다 */}
-        {shownFaq.map((f) => {
+        {shownFaq.map((f, i) => {
           const on = openFaq === f.q;
           return (
-            <div key={f.q} style={{ borderBottom: '1px solid var(--border)' }}>
+            <div key={f.q} style={{
+              // 줄 사이만 가른다 — 마지막 줄의 밑선은 섹션 경계와 겹친다 (12/02 · 맵시)
+              borderBottom: i === shownFaq.length - 1 ? 'none' : '1px solid var(--border-soft)',
+            }}>
               <div
                 role="button"
                 tabIndex={0}
@@ -390,7 +421,7 @@ export default function SupportPage() {
       </div>
 
       {/* 최근 바뀐 것 */}
-      <div style={{ marginBottom: 40 }}>
+      <div style={{ marginBottom: SEC_GAP }}>
         <Sec>최근 바뀐 것</Sec>
         <FeedList items={FEED.slice(0, CHANGES_SHOWN)} />
 
@@ -407,7 +438,7 @@ export default function SupportPage() {
       {/* 만족도 — 예전에는 히어로 바로 아래, 페이지에서 두 번째였다.
           안 되는 것을 말하러 온 사람 앞을 막고 별점을 묻고 있었다. 볼일 뒤로 내렸다.
           한 번 매기면 다음부터는 이 자리가 아예 안 나온다 */}
-      <div style={{ marginBottom: 40 }}>
+      <div style={{ marginBottom: SEC_GAP }}>
         <Satisfaction onOpenReport={() => openReport()} />
       </div>
 
@@ -426,6 +457,9 @@ export default function SupportPage() {
             background: 'none', border: 'none', padding: 0, cursor: 'pointer',
             display: 'flex', alignItems: 'center', gap: 10, width: '100%',
             fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'inherit',
+            // 글만 있는 줄이라 높이가 18px 이었다 — **손가락이 닿는 자리는 44** 다
+            // (`check-tap` 이 보는 수 · 12/02 · 맵시)
+            minHeight: 44,
           }}
         >
           <span>이 앱이 무엇을 하는지 보기</span>
@@ -442,7 +476,7 @@ export default function SupportPage() {
             background: 'none', border: 'none', padding: 0, cursor: 'pointer',
             display: 'flex', alignItems: 'center', gap: 10, width: '100%',
             fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'inherit',
-            marginTop: 14,
+            minHeight: 44,
           }}
         >
           <span>어디에 뭐가 있나 — 기능 지도</span>

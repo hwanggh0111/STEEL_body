@@ -79,7 +79,7 @@ body{margin:0;background:#0b0a08}
 .sp h2{font:26px/1 'Bebas Neue','IBM Plex Sans KR',sans-serif;letter-spacing:3px;color:#eeb77d;margin:0 0 8px}
 .sp .lead{font-size:14px;line-height:1.85;color:#eae4d6;font-weight:300;margin:0}
 .sec{font-size:11px;letter-spacing:3px;color:#8c816e;margin-bottom:20px}
-.sec2{font:600 11.5px/1 'Barlow','IBM Plex Sans KR',sans-serif;letter-spacing:2.2px;color:#8c816e;margin-bottom:16px}
+.sec2{font:600 12px/1 'Barlow','IBM Plex Sans KR',sans-serif;letter-spacing:2.2px;color:#8c816e;margin-bottom:16px}
 .rail{border-left:2px solid #4a3f2c;padding-left:18px}
 .rail.on{border-color:#eeb77d}
 .rail .k{font-size:11px;letter-spacing:2px;color:#8c816e;margin-bottom:6px}
