@@ -30,7 +30,11 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const README = path.join(__dirname, '..', '..', 'README.md');
+// 되돌려-FAIL 을 위한 문 하나 — 새 축이 **진짜 어긋남을 잡는지**는 어긋남이 심긴
+// 일지로 돌려 봐야 안다. 공유 트리의 `README.md` 를 잠깐 고쳐 재는 것은 창 셋이
+// 같이 쓰는 파일을 흔드는 짓이라(`shared-tree-no-destructive-git`), 사본을 가리킨다.
+// 운영에서는 비어 있다 — 기본은 루트 `README.md` 다.
+const README = process.env.DEVLOG_README || path.join(__dirname, '..', '..', 'README.md');
 const CUTOFF = '2026-10-06';
 
 let bad = 0;
@@ -44,33 +48,93 @@ const ok = (name, got, want) => {
 console.log('── 개발 일지 (README.md) ──');
 
 const text = fs.readFileSync(README, 'utf-8');
+const lines = text.split(/\r?\n/);
+
+// ── ★ 모집단 — `## 날짜` 머리글을 하나도 흘리지 않는가 (2026-12-02, 맵시) ──
+//
+// 12/2 아침에 이 자가 「12/1 일지가 빠졌다」로 울었는데 **12/1 일지는 일곱 칸이
+// 있었다.** 내 머리글 정규식이 `(66차)` 만 읽고 `(66차·일곱째)` 를 못 읽어서,
+// 하루에 여러 번 적는 지금 꼴(창 셋이 같은 날 열세 칸까지 적는다)을 **통째로
+// 흘리고 있었다** — 10/06 뒤 105칸 중 **72칸만** 보고 있었다.
+//
+// 거짓으로 운 것만 해가 아니다. 흘린 33칸 안에서는 **겹친 차수도 어긋난 차례도
+// 안 보고 통과**였다 — 「0건」이 눈먼 0 이던 자리다. 그래서 셈을 둘로 나눠 견준다:
+// `## 날짜` 꼴 전부(모집단)와 차수를 읽어낸 것. 흘린 칸이 있으면 그 자리에서 FAIL.
+const dateHeads = [];
 const heads = [];
-text.split(/\r?\n/).forEach((line, i) => {
-  const m = line.match(/^## (\d{4}-\d{2}-\d{2}) \((\d+)차\)/);
-  if (m) heads.push({ line: i + 1, date: m[1], n: Number(m[2]) });
+lines.forEach((line, i) => {
+  if (!/^## \d{4}-\d{2}-\d{2}/.test(line)) return;
+  dateHeads.push({ line: i + 1, date: line.slice(3, 13), text: line });
+  // `(66차)` · `(66차·일곱째)` 둘 다 읽는다 — 차수 뒤 괄호 안의 꼬리가 「째」다
+  const m = line.match(/^## (\d{4}-\d{2}-\d{2}) \((\d+)차([^)]*)\)/);
+  if (m) heads.push({ line: i + 1, date: m[1], n: Number(m[2]), nth: m[3] });
 });
 ok('날짜 머리글이 있다', heads.length > 0, true);
 if (!heads.length) process.exit(1);
 
 const kept = heads.filter((h) => h.date >= CUTOFF);
-console.log('     머리글 ' + heads.length + '개 · 보는 것 ' + kept.length
-  + '개 (' + CUTOFF + ' 뒤) · 최신 ' + kept[0].date + ' ' + kept[0].n + '차');
+const keptDates = dateHeads.filter((h) => h.date >= CUTOFF);
+// 차수를 안 적던 마지막 하루 — 10/06 에 전체 번호로 옮겨 적으며 한 칸이 남았다
+const NO_N_OK = ['2026-10-06 — 배포본을'];
+const dropped = keptDates
+  .filter((h) => !kept.some((k) => k.line === h.line))
+  .filter((h) => !NO_N_OK.some((x) => h.text.includes(x)))
+  .map((h) => h.line + '행 — ' + h.text.slice(3, 40));
+console.log('     ★ 모집단이 살아 있다 — `## 날짜` 머리글 ' + dateHeads.length + '개 · '
+  + CUTOFF + ' 뒤 ' + keptDates.length + '개 · 그중 차수를 읽어낸 것 ' + kept.length + '개');
+ok('  차수 머리글을 하나도 흘리지 않는다', dropped, []);
+console.log('     최신 ' + kept[0].date + ' ' + kept[0].n + '차' + kept[0].nth
+  + ' · 까닭을 적어 비킨 칸 ' + NO_N_OK.length + '곳 (차수를 안 적던 10/06)');
 
-// ── ⑵ 겹친 차수 ──
-const at = new Map();
+// ── ⑵ 겹친 차수 — 「한 차수가 두 날짜에」다 ──
+//
+// 11/13 에 이 자를 세울 때는 하루에 한 칸이라 「차수가 두 번 나오면 겹침」이 맞았다.
+// 지금은 한 날에 열세 칸까지 적고 **같은 날은 같은 차수에 「째」로 갈린다** —
+// 그래서 겹침의 뜻을 옮긴다: **한 차수가 서로 다른 날짜에 걸리면** 겹친 것이다.
+const dates = new Map();
 const dup = [];
 for (const h of kept) {
-  if (at.has(h.n)) dup.push(h.n + '차 — ' + at.get(h.n) + '행 · ' + h.line + '행');
-  at.set(h.n, h.line);
+  if (!dates.has(h.n)) dates.set(h.n, new Map());
+  dates.get(h.n).set(h.date, h.line);
 }
-ok('  차수가 겹치지 않는다', dup, []);
+for (const [n, m] of dates) {
+  if (m.size > 1) {
+    dup.push(n + '차가 날짜 ' + m.size + '곳에 — '
+      + [...m].map(([d, l]) => d + '(' + l + '행)').join(' · '));
+  }
+}
+ok('  한 차수가 두 날짜에 걸리지 않는다', dup, []);
+
+// ── ⑵′ 같은 날 안에서 「째」가 겹치지 않는가 ──
+//
+// 창 셋이 같은 날 같은 차수에 적으니, 어긋나는 자리가 차수에서 **「째」로 옮겨
+// 갔다.** 11/30 에 「셋째」를 맵시와 벼림이 같이 썼다 — 읽는 사람은 어느 것이 먼저인지
+// 모른다. 그날은 **남의 줄을 고치지 않는 결**로 그대로 두고 벼림이 제 글을 여섯째로
+// 이어 적었고, 그 까닭을 README 에 적어 뒀다(11/30 여섯째 칸). 그래서 그 하나는
+// 까닭을 적어 비키고, **그 밖의 겹침은 조른다.**
+const NTH_OK = ['2026-11-30|·셋째'];
+const perDay = new Map();
+for (const h of kept) {
+  if (!h.nth) continue; // 「째」 없는 칸(그날 첫 글)은 하루 하나뿐인 꼴이라 ⑵ 가 본다
+  const key = h.date + '|' + h.nth;
+  if (!perDay.has(key)) perDay.set(key, []);
+  perDay.get(key).push(h.line);
+}
+const nthDup = [...perDay]
+  .filter(([, ls]) => ls.length > 1)
+  .filter(([key]) => !NTH_OK.includes(key))
+  .map(([key, ls]) => key.replace('|', ' ') + ' — ' + ls.join('행 · ') + '행');
+ok('  같은 날 같은 「째」가 두 번 나오지 않는다', nthDup, []);
+console.log('     까닭을 적어 비킨 칸 ' + NTH_OK.length + '곳: ' + NTH_OK.join(' · ')
+  + ' ← 그날 남의 줄을 고치지 않고 다음 번호로 이었다 (README 11/30 여섯째 칸)');
 
 // ── ⑶ 어긋난 차례 — 위가 최신이다 (차수는 내림차순 · 날짜는 거꾸로 가지 않는다) ──
 const order = [];
 for (let i = 1; i < kept.length; i += 1) {
   const up = kept[i - 1];
   const down = kept[i];
-  if (down.n >= up.n) order.push(up.n + '차 아래에 ' + down.n + '차 (' + down.line + '행)');
+  // 같은 날 같은 차수는 여러 칸이 맞다 — 아래가 **더 큰** 차수일 때만 어긋난 것이다
+  if (down.n > up.n) order.push(up.n + '차 아래에 ' + down.n + '차 (' + down.line + '행)');
   if (down.date > up.date) order.push('날짜가 거꾸로 — ' + up.date + ' 아래에 ' + down.date
     + ' (' + down.line + '행)');
 }

@@ -55,8 +55,17 @@ const OLD_NAMES = ['STEEL BODY', 'STEELBODY'];
 const HAS_DATE = /\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}/;
 // 파일 이름에 날짜가 박힌 문서는 그날의 기록이다
 const isRecord = (rel) => /\d{4}-\d{2}-\d{2}/.test(rel);
-// 루트 README 는 날짜별 개발 일지다 — 머리 쪽만 현재 서술이다
-const README_HEAD = 60;
+// 루트 README 는 날짜별 개발 일지다 — 머리 쪽만 현재 서술이다.
+//
+// ★ 2026-12-02 (맵시): 이 수가 **60 으로 박혀 있었다.** 일지 머리글이 자라 지금
+// 첫 칸은 69행이다 — 그 사이 **여덟 줄을 아무도 안 보고 있었다**(거기 옛 이름이
+// 서 있어도 조용히 통과한다). 거꾸로 머리가 더 길어지면 일지 본문을 「지금 하는 말」로
+// 읽어 거짓으로 운다. 그래서 수를 세지 않고 **경계를 찾는다** — 첫 `## 날짜` 머리글
+// 앞까지가 머리다. 못 찾으면 옛 수로 물러난다.
+const readmeHead = (rows) => {
+  const i = rows.findIndex((l) => /^## \d{4}-\d{2}-\d{2}/.test(l));
+  return i === -1 ? 60 : i;
+};
 
 console.log('── 앱이 말하는 이름이 한 벌인가 ──');
 {
@@ -101,7 +110,12 @@ console.log('── 옛 이름이 살아 있는 자리가 없는가 ──');
     let s;
     try { s = read(f); } catch { continue; }
     let rows = s.split('\n');
-    if (f === 'README.md') rows = rows.slice(0, README_HEAD);
+    if (f === 'README.md') {
+      const head = readmeHead(rows);
+      console.log('     ★ 모집단이 살아 있다 — README 머리 ' + head + '줄을 본다'
+        + ' (첫 일지 머리글 앞까지 · 일지 본문 ' + (rows.length - head) + '줄은 그때의 말이다)');
+      rows = rows.slice(0, head);
+    }
     for (const old of OLD_NAMES) {
       rows.forEach((line, i) => {
         if (line.includes(old) && !HAS_DATE.test(line)) left.push(f + ':' + (i + 1));
