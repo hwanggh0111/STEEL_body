@@ -10,7 +10,17 @@ import FeedDetailBody from './FeedDetailBody';
 // 내보내야 붙는 기능이다. 데이터는 feedData.js 로 뺐다.
 
 
-export default function FeedList({ items }) {
+// ── ★ **날짜를 이미 말하는 자리에서는 안 말한다** ── (2026-12-02 · 맵시)
+//
+// 두 줄 꼴로 돌린 **그날** 라이브 공지함에서 찾았다. `NoticeArchive` 는 줄을
+// **날짜별로 묶고 묶음 머리에 그 날짜를 적는다**(`2026. 11. 30.`). 옛 한 줄 꼴에서는
+// 줄의 날짜가 왼쪽 46px 칸에 작게 들어가 반복이 덜 거슬렸는데, **위 줄로 올리고 나니
+// 묶음 머리 바로 아래에 같은 날짜가 또 선다** — 152줄 공지함에서 묶음마다 두 번이다.
+//
+// 그래서 날짜를 **부르는 쪽이 끄게** 한다. 끄면 위 줄에 칩 하나만 남아 빈 줄처럼
+// 보이므로, 그때는 **칩을 제목 줄 앞에** 되돌려 한 줄로 둔다(날짜가 없으니 제목이
+// 먹히는 폭은 칩 하나뿐이다 — 애초에 좁았던 까닭은 날짜 칸이었다).
+export default function FeedList({ items, showDate = true }) {
   const [open, setOpen] = useState(null);
   // 본문은 **펼칠 때** 받는다 (2026-10-16). 묶음에는 목록만 실려 있다 —
   // 까닭과 잰 값은 `feedData.js` 머리글에 적어뒀다
@@ -26,6 +36,18 @@ export default function FeedList({ items }) {
 
   return items.map((c, i) => {
     const on = open === c.key;
+    // 갈래 칩은 **한 번만 짓는다** — 날짜를 켠 자리에서는 위 줄에, 끈 자리(공지함)에서는
+    // 제목 줄 앞에 선다. 두 곳에 같은 모양을 적으면 반드시 한쪽만 고쳐진다
+    const 칩 = (
+      <span style={{
+        fontSize: 11, flexShrink: 0,
+        color: c.notice ? 'var(--accent)' : 'var(--text-muted)',
+        ...(c.notice ? {
+          borderRadius: 'var(--radius)', padding: '1px 6px',
+          border: '1px solid var(--accent)', background: 'var(--accent-dim)',
+        } : null),
+      }}>{c.label}{!c.notice && c.scope ? ` · ${c.scope}` : ''}</span>
+    );
     return (
       <div key={c.key} style={{
         // 줄 사이를 가르는 선은 **칸 테두리보다 한 단 흐리다**(`--border-soft`) —
@@ -48,23 +70,21 @@ export default function FeedList({ items }) {
               날짜와 갈래를 **위 줄로 올리면 제목이 폭을 다 쓴다.** 줄 높이는 2px
               늘지만(여섯 줄이면 12px) 접힘이 줄어 **실제로는 짧아진다.**
               날짜 폭도 46px 로 박지 않는다 — 글자를 키우면 따라 자라야 한다 */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
-            <span style={{
-              fontSize: 11, color: 'var(--text-muted)', letterSpacing: 0.3, flexShrink: 0,
-            }}>{fmtDate(c.date)}</span>
-            {/* 공지는 색을 준다 — 커밋에서 온 줄과 성격이 다르다.
-                커밋 줄의 칩은 **테두리를 벗긴다**: 줄마다 상자가 둘(칩 + 펼침표)이면
-                목록이 시끄럽다. 금테는 공지 한 갈래만 쓴다 */}
-            <span style={{
-              fontSize: 11, flexShrink: 0,
-              color: c.notice ? 'var(--accent)' : 'var(--text-muted)',
-              ...(c.notice ? {
-                borderRadius: 'var(--radius)', padding: '1px 6px',
-                border: '1px solid var(--accent)', background: 'var(--accent-dim)',
-              } : null),
-            }}>{c.label}{!c.notice && c.scope ? ` · ${c.scope}` : ''}</span>
-          </div>
+          {/* 공지는 색을 준다 — 커밋에서 온 줄과 성격이 다르다.
+              커밋 줄의 칩은 **테두리를 벗긴다**: 줄마다 상자가 둘(칩 + 펼침표)이면
+              목록이 시끄럽다. 금테는 공지 한 갈래만 쓴다 */}
+          {/* 날짜를 끈 자리(공지함)에서는 위 줄을 세우지 않는다 — 칩 하나만 남으면
+              빈 줄처럼 보인다. 그때 칩은 아래 제목 줄 앞에 선다 */}
+          {showDate && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
+              <span style={{
+                fontSize: 11, color: 'var(--text-muted)', letterSpacing: 0.3, flexShrink: 0,
+              }}>{fmtDate(c.date)}</span>
+              {칩}
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>
+            {!showDate && 칩}
             <span style={{
               fontSize: 14, lineHeight: 1.6, fontWeight: 300, flex: 1,
               color: c.notice ? 'var(--text-primary)' : 'var(--text-secondary)',

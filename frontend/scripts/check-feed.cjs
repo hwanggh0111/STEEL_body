@@ -221,6 +221,35 @@ if (list) ok('뽑아 적은 파일이라고 적어뒀다', /손으로 고치지 
   // 통째로 다시 그려진다 (`FeedList` 머리글이 적어둔 규칙이다)
   const fl = fs.readFileSync(path.join(ROOT, 'src', 'pages', 'support', 'FeedList.jsx'), 'utf8');
   ok('목록 파일은 컴포넌트만 내보낸다', (fl.match(/^export /gm) || []).length, 1);
+
+  // ── ★ **날짜를 두 번 말하지 않는가** ── (2026-12-02 · 맵시 · 라이브에서 찾았다)
+  //
+  // 12/2 에 줄을 두 줄 꼴로 돌렸다(날짜·갈래를 제목 위로). 고객센터에서는 맞는데
+  // **공지함(`NoticeArchive`)은 줄을 날짜별로 묶고 묶음 머리에 그 날짜를 적는다** —
+  // 그래서 묶음 머리 바로 아래에 **같은 날짜가 또 섰다.** 152줄에서 묶음마다 두 번이다.
+  // 눈으로만 보이는 꼴이라 어떤 자도 안 보고 있었고, **라이브에 올라간 뒤에 찾았다.**
+  //
+  // 그래서 **구조로 못 박는다** — 목록은 날짜를 끌 수 있어야 하고, 날짜를 이미 말하는
+  // 자리는 꺼서 불러야 한다. 되돌리면(`showDate` 를 안 넘기면) 이 자가 운다.
+  const na = fs.readFileSync(path.join(ROOT, 'src', 'pages', 'support', 'NoticeArchive.jsx'), 'utf8');
+  const 부르는곳 = [
+    ['NoticeArchive.jsx', na, true],   // 묶음 머리가 날짜를 적는다 → 줄은 끈다
+    ['SupportPage.jsx',
+      fs.readFileSync(path.join(ROOT, 'src', 'pages', 'support', 'SupportPage.jsx'), 'utf8'), false],
+  ];
+  console.log('     ★ 모집단이 살아 있다 — `FeedList` 를 부르는 곳 '
+    + 부르는곳.filter(([, s]) => /<FeedList/.test(s)).length + '곳을 읽는다 (전수 '
+    + 부르는곳.length + '곳)');
+  ok('  목록이 날짜를 끌 수 있다 (`showDate`)', /showDate/.test(fl), true);
+  ok('  묶음 머리가 날짜를 적는 자리는 줄에서 끈다',
+    부르는곳.filter(([, src, 꺼야함]) => {
+      const m = /<FeedList[^/>]*/.exec(src);
+      if (!m) return false;                       // 안 부르는 파일은 셈에서 빠진다
+      const 껐나 = /showDate=\{false\}/.test(m[0]);
+      return 껐나 !== 꺼야함;
+    }).map(([f]) => f), []);
+  // 묶음 머리가 날짜를 적는다는 **전제**도 같이 본다 — 그 줄이 사라지면 위 판정이 거꾸로다
+  ok('    그 묶음 머리가 실제로 날짜를 적는다', /\{date\.replace\(/.test(na), true);
   ok('내용 해시를 주소에 붙여 받는다', /feed-detail\.json\?v=\$\{FEED_INDEX\.detailVersion\}/.test(fd), true);
   ok('  판이 없는 옛 묶음도 그냥 받는다', /:\s*'\/feed-detail\.json'/.test(fd), true);
   const idx = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'feedIndex.json'), 'utf8'));

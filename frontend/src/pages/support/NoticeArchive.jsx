@@ -191,7 +191,9 @@ export default function NoticeArchive({ embedded = false }) {
             fontSize: 11, letterSpacing: 2, color: 'var(--text-muted)',
             marginBottom: 6, paddingBottom: 6, borderBottom: '1px solid var(--border)',
           }}>{date.replace(/-/g, '. ')}</div>
-          <FeedList items={items} />
+          {/* ★ **날짜는 이 묶음 머리가 말한다** — 줄마다 또 적으면 같은 날짜가 두 번
+              연달아 선다(12/02 · 맵시). 152줄 공지함에서 묶음마다 그렇다 */}
+          <FeedList items={items} showDate={false} />
         </div>
       ))}
 
