@@ -1,0 +1,105 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="_s.css"><title>A — 숨 고르기</title>
+<style>
+  /* A안 — **아무것도 옮기지 않는다.** 간격과 선만 고른다
+     ① 섹션 사이 간격을 32 하나로 (지금은 28 · 34 · 40 이 섞여 있다)
+     ② 섹션 라벨: 자간 3 → 2.2 · 굵기 600 (3 은 글자가 흩어져 읽는 데 눈이 한 번 멈춘다)
+     ③ 섹션 **마지막 줄의 밑선을 지운다** — 경계는 여백이 맡는다
+     ④ 공지함 줄: 커밋 칩은 테두리를 벗고 글자만, 공지 칩만 금테를 쓴다
+     ⑤ 날짜 폭 46px → 3.4em (글자를 키우면 따라 자란다)
+     ⑥ 눌러서 **가는 것**은 전부 `›`, **펼치는 것**만 `+` */
+  .sp{padding:18px 18px 40px}
+  .blk{margin-bottom:32px}
+  .sec2{font:600 11.5px/1 'Barlow','IBM Plex Sans KR',sans-serif;letter-spacing:2.2px;color:#8c816e;margin-bottom:16px}
+  .help:last-of-type,.qa:last-of-type,.fd:last-of-type{border-bottom:none}
+  .fd .dt{width:auto;min-width:3.4em}
+  .fd .lb{border-color:transparent;padding:1px 0}
+  .fd .lb.no{border-color:#eeb77d;padding:1px 6px}
+  .foot .ln{min-height:44px;margin-bottom:0}
+</style></head>
+<body><div class="ph"><div class="sp">
+
+  <span class="tag new">A — 숨 고르기 (간격·선만 고른다 · 자리는 그대로)</span>
+
+  <div style="margin:10px 0 32px">
+    <h2>고객센터</h2>
+    <p class="lead">안 되는 게 있으면 알려주세요.<br>확인하고 여기에 답을 답니다.</p>
+  </div>
+
+  <div class="rail on blk" style="display:flex;align-items:center;gap:12px">
+    <div style="flex-grow:1;min-width:0">
+      <div class="k">내 제보</div>
+      <div class="v">보낸 <span class="n" style="font-size:1.35em;color:#eeb77d">3</span>건 중
+        <span class="n" style="font-size:1.35em;color:#eeb77d">2</span>건에 답이 달렸습니다.</div>
+    </div>
+    <span style="flex-shrink:0;font-size:11px;font-weight:700;color:#12100c;background:#eeb77d;border-radius:2px;padding:3px 9px">새 답변</span>
+  </div>
+
+  <div class="blk">
+    <div class="sec2">무엇을 도와드릴까요</div>
+    <div class="help">
+      <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 5h8M12 5v3M7 11h10v5a5 5 0 0 1-10 0zM4 13h3M17 13h3M5 18l2-1M19 18l-2-1"/></svg></span>
+      <span style="flex-grow:1;min-width:0"><b>안 되는 게 있어요</b><i>이상하게 나오거나 눌러도 안 될 때</i></span>
+      <span class="go">&rsaquo;</span>
+    </div>
+    <div class="help">
+      <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 5h16v10H9l-5 4z"/></svg></span>
+      <span style="flex-grow:1;min-width:0"><b>어떻게 쓰는지 모르겠어요</b><i>찾는 게 어디 있는지 물어보실 때</i></span>
+      <span class="go">&rsaquo;</span>
+    </div>
+    <div class="help">
+      <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10.5V16H8v-2.5A6 6 0 0 1 12 3z"/></svg></span>
+      <span style="flex-grow:1;min-width:0"><b>이랬으면 좋겠어요</b><i>있었으면 하는 것이 있을 때</i></span>
+      <span class="go">&rsaquo;</span>
+    </div>
+  </div>
+
+  <div class="blk">
+    <button class="inbox">
+      <span style="color:#eeb77d;display:flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 13h4l2 3h6l2-3h4M3 13l2.5-8h13L21 13v6H3z"/></svg></span>
+      <span>보낸 제보 보기 · 직접 쓰기</span>
+      <span style="margin-left:auto;color:#8c816e;font-size:14px">&rsaquo;</span>
+    </button>
+  </div>
+
+  <div class="blk">
+    <div class="sec2">자주 묻는 것</div>
+    <input class="srch" placeholder="궁금한 것을 쳐보세요 (예: 기록, 정지)">
+    <div class="qa" style="margin-top:12px"><span class="q">기록이 안 보여요</span><span class="p">+</span></div>
+    <div class="qa"><span class="q">기기를 바꾸면 기록은 어떻게 되나요</span><span class="p">+</span></div>
+    <div style="font-size:12px;color:#8c816e;margin-top:12px;line-height:1.7">찾는 게 없으면
+      <span style="color:#eeb77d;border-bottom:1px solid #eeb77d">문의로 물어봐</span>주세요. 답이 되면 여기에 올려둡니다.</div>
+  </div>
+
+  <div class="blk">
+    <div class="sec2">최근 바뀐 것</div>
+    <div class="fd"><span class="dt">11/30</span><span class="lb no">공지</span>
+      <span class="tx no">이 앱의 모든 기능이 어디 있는지 한 장에 담았습니다</span><span class="pl">+</span></div>
+    <div class="fd"><span class="dt">11/30</span><span class="lb">고침</span>
+      <span class="tx"><s>화면 · </s>막힌 계정이 소셜로 들어오면 열쇠를 받았다</span></div>
+    <div class="fd"><span class="dt">11/27</span><span class="lb">고침</span>
+      <span class="tx"><s>서버 · </s>판 번호가 문장 앞에 서서 읽을 말을 밀고 있었다</span><span class="pl">+</span></div>
+    <div class="fd"><span class="dt">11/26</span><span class="lb no">공지</span>
+      <span class="tx no">오류 관리자가 흰 화면을 내놓던 것을 고쳤습니다</span><span class="pl">+</span></div>
+    <button class="more">공지함에서 전부 보기 (152) &rarr;</button>
+  </div>
+
+  <div class="foot">
+    <div class="ln"><span>이 앱이 무엇을 하는지 보기</span><em>&rsaquo;</em></div>
+    <div class="ln"><span>어디에 뭐가 있나 — 기능 지도</span><em>&rsaquo;</em></div>
+  </div>
+
+  <div style="border-top:1px solid #332b1e;margin-top:24px;padding-top:20px;font-size:12px;color:#8c816e;line-height:1.9">
+    <div>다크 전용 · 기록은 서버에 남습니다 (기기를 바꿔도 그대로)</div>
+    <div>브라우저 메뉴의 <b style="color:#aaa28e">홈 화면에 추가</b>를 누르면 앱처럼 열립니다</div>
+    <div style="margin-top:6px;white-space:nowrap">v1.0.0 (98ed307)</div>
+  </div>
+
+  <div class="why" style="margin-top:22px">바꾼 것은 <b>여섯 가지, 전부 간격과 선</b>이다 —
+    글·자리·기능은 한 줄도 안 옮겼다. 섹션 간격 하나(32) · 라벨 자간 2.2 ·
+    섹션 끝 밑선 없음 · 커밋 칩은 글자만 · 날짜 폭을 글자에 매달기(3.4em) ·
+    가는 것은 <b>›</b> 펼치는 것만 <b>+</b>.</div>
+
+</div></div></body></html>

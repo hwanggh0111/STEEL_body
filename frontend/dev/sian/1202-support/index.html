@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시안 · 12/02 — 고객센터 다듬기</title>
+<!-- 개발 서버에서만 산다: dev/ 는 dist 로 복사되지 않는다 (vite.config.js 의 devPreviewPlugin 머리글).
+     시안은 배포하지 않는다 — /dev/sian/<날짜>/ 에 둔다 (2026-11-12 주인 결정) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+  :root { --bg:#0b0a08; --card:#1b1712; --line:#332b1e; --t1:#eae4d6; --t2:#aaa28e; --gold:#eeb77d; --new:#7fa8d9; --warn:#d29a5f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--t1); font:14px/1.65 'Barlow','IBM Plex Sans KR',sans-serif; }
+  header { padding:24px 24px 8px; }
+  h1 { font:400 34px/1 'Bebas Neue','IBM Plex Sans KR',sans-serif; letter-spacing:2px; margin:0 0 8px; }
+  h1 em { font-style:normal; color:var(--gold); }
+  h2 { font:600 15px/1.5 'Barlow','IBM Plex Sans KR',sans-serif; letter-spacing:.5px; color:var(--t2);
+       margin:30px 24px 0; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  .sub { color:var(--t2); margin:0; max-width:94ch; }
+  .sub b { color:var(--new); font-weight:600; }
+  .row { display:flex; gap:28px; overflow-x:auto; padding:16px 24px 28px; align-items:flex-start; }
+  .col { flex:0 0 390px; display:flex; flex-direction:column; gap:12px; }
+  .cap { font:400 17px 'Bebas Neue','IBM Plex Sans KR',sans-serif; letter-spacing:1.5px; color:var(--gold); }
+  .cap.now { color:var(--t2); }
+  .cap small { display:block; font:12.5px 'Barlow','IBM Plex Sans KR',sans-serif; letter-spacing:0; color:var(--t2); }
+  iframe { width:390px; height:980px; border:1px solid var(--line); background:#12100c; display:block; }
+  .lead { border-left:2px solid var(--warn); padding-left:12px; margin:10px 24px 0; max-width:94ch; color:var(--t2); }
+  .lead b { color:var(--t1); font-weight:600; }
+  .lead.rec { border-color:var(--new); }
+  table { border-collapse:collapse; margin:14px 24px 0; font-size:13px; color:var(--t2); }
+  th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; }
+  th { color:var(--t1); font-weight:600; background:#15120e; }
+  td b { color:var(--t1); font-weight:600; }
+  a { color:var(--gold); }
+  @media (max-width:440px) { header, .row { padding-left:16px; padding-right:16px; } .col { flex-basis:100%; } iframe { width:100%; } h2 { margin-left:16px; margin-right:16px; } .lead, table { margin-left:16px; margin-right:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>시안 · <em>12/02</em> — 고객센터 다듬기</h1>
+  <p class="sub">주인: 「ui쪽에서 그 화면 좀 다듬어봐 살짝 깔끔하게 — 시안으로」.
+    <b>자리와 글은 한 줄도 안 옮겼다</b> — 간격 · 선 · 칩 · 눌림 표시만 손봤다.
+    옆으로 넘겨 견준다. 화면 속 숫자는 예시다.
+    <a href="/dev">← 개발 미리보기</a> · <a href="../1130-rest/">11/30 시안</a></p>
+</header>
+
+<p class="lead"><b>왜 지금 꼴이 거칠게 보이나</b> — 다섯 가지였다.
+  ① 섹션 사이 간격이 <b>28 · 34 · 40</b> 으로 섞여 있어 아래로 갈수록 숨이 늘어진다.
+  ② 섹션 라벨의 자간이 <b>3</b> 이라 글자가 흩어져 읽는 데 눈이 한 번 멈춘다.
+  ③ 줄마다 밑선이 있고 <b>섹션 끝에도</b> 밑선이 있어, 섹션 경계가 줄 경계와 같은 무게다.
+  ④ 공지함 한 줄에 상자가 둘(갈래 칩 + 펼침표)이고, 커밋 줄까지 테두리를 둘러 <b>줄당 소음</b>이 크다.
+  ⑤ 눌러서 <b>가는 것</b>과 <b>펼치는 것</b>이 같은 표시(<b>+</b>)를 쓴다 — 제보함 단추는 가는 것인데 `+` 였다.</p>
+
+<h2>지금 ↔ A ↔ B ↔ C</h2>
+<div class="row">
+  <div class="col">
+    <div class="cap now">지금<small>SupportPage.jsx 그대로</small></div>
+    <iframe src="01-now.html" title="지금 꼴"></iframe>
+  </div>
+  <div class="col">
+    <div class="cap">A — 숨 고르기<small>간격·선만 고른다 · 자리는 그대로</small></div>
+    <iframe src="02-A.html" title="A안"></iframe>
+  </div>
+  <div class="col">
+    <div class="cap">B — 줄을 세운다<small>A + 섹션 금실 · 공지 줄 두 줄</small></div>
+    <iframe src="03-B.html" title="B안"></iframe>
+  </div>
+  <div class="col">
+    <div class="cap">C — 한 겹 얹는다<small>A + 눌리는 묶음을 카드로</small></div>
+    <iframe src="04-C.html" title="C안"></iframe>
+  </div>
+</div>
+
+<h2>무엇이 다른가</h2>
+<table>
+  <tr><th></th><th>A</th><th>B</th><th>C</th></tr>
+  <tr><td>섹션 간격</td><td><b>32 하나</b></td><td>32 하나</td><td>32 하나</td></tr>
+  <tr><td>섹션 라벨</td><td>자간 2.2 · 굵기 600</td><td><b>+ 금실 한 줄</b> (다른 화면과 같은 옷)</td><td>자간 2.2 · 카드 밖</td></tr>
+  <tr><td>섹션 끝 밑선</td><td><b>지운다</b></td><td>지운다 · 줄 선도 한 단 흐리게</td><td>지운다 (카드가 경계를 맡는다)</td></tr>
+  <tr><td>공지함 한 줄</td><td>커밋 칩은 글자만 · 날짜 폭 <b>3.4em</b></td><td><b>두 줄</b> — 제목이 폭을 다 쓴다</td><td>A 와 같다 (카드 안)</td></tr>
+  <tr><td>눌림 표시</td><td>가는 것 <b>›</b> · 펼치는 것 <b>+</b></td><td>같다</td><td>같다</td></tr>
+  <tr><td>묶음</td><td>선으로만</td><td>선으로만</td><td><b>카드 한 겹</b></td></tr>
+  <tr><td>치름</td><td>없다 (간격만)</td><td>줄이 2px 높아진다</td><td>이 장의 성격(카드 거의 안 씀)에서 멀어진다</td></tr>
+</table>
+
+<p class="lead rec"><b>내가 미는 것은 A + B 의 ⑧ 하나</b>다 — A 를 바탕으로 두고,
+  공지함 줄만 B 의 <b>두 줄</b>로 바꾼다. 까닭: A 는 치름이 없고(간격과 선뿐이라 되돌리기도 한 줄),
+  공지함 줄은 <b>지금 실제로 접힌다</b> — 날짜 46 + 칩 + 펼침표가 가로 110px 쯤을 먹어
+  제목이 두 줄로 내려앉고, 글자를 150% 로 키우면 네 줄이 된다. 그 자리만 두 줄 꼴로 두면
+  제목이 폭을 다 쓴다. B 의 금실(⑦)은 넣어도 좋고 안 넣어도 좋다 — <b>고르시면 그대로 붙인다.</b>
+  C 는 또렷하지만 <b>이 장은 카드를 거의 안 쓴다</b>는 성격으로 지어진 자리라 권하지 않는다.</p>
+
+<p class="lead"><b>시연에 걸릴 위험</b> — A 와 B 는 전부 CSS 값(간격 · 자간 · 테두리 · 폭)이고
+  JSX 구조는 B 의 공지 줄 하나만 바뀐다. 라이브에는 <b>붙이기로 고르신 뒤</b> 올린다.
+  오늘 친구가 보는 판은 지금 꼴 그대로다.</p>
+
+</body>
+</html>

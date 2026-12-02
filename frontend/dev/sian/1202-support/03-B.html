@@ -1,0 +1,120 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="_s.css"><title>B — 줄을 세운다</title>
+<style>
+  /* B안 — A 를 다 하고 **둘을 더한다**
+     ⑦ 섹션 머리에 **금실 한 줄**(3×16) — 다른 화면의 제목 꼴(`.st`)과 같은 옷이다.
+        고객센터만 라벨이 홀로 떠 있어서 같은 앱의 다른 장처럼 안 보였다
+     ⑧ 공지함 줄을 **두 줄**로 — 날짜·갈래를 위로 올리고 제목이 폭을 다 쓴다.
+        지금은 날짜 46 + 칩 + 펼침표가 제목에서 **가로 110px 쯤을 먹는다**
+     ⑨ 줄 사이 선을 한 단 흐리게(#2a241a) — 선이 글보다 눈에 먼저 들어오지 않게 */
+  .sp{padding:18px 18px 40px}
+  .blk{margin-bottom:32px}
+  .st2{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+  .st2 i{width:3px;height:16px;background:#eeb77d;flex-shrink:0;display:block}
+  .st2 span{font:600 11.5px/1 'Barlow','IBM Plex Sans KR',sans-serif;letter-spacing:2.2px;color:#aaa28e}
+  .help,.qa,.fd2{border-bottom:1px solid #2a241a}
+  .help:last-of-type,.qa:last-of-type,.fd2:last-child{border-bottom:none}
+  .fd2{padding:12px 0}
+  .fd2 .top{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+  .fd2 .dt{font-size:11px;color:#8c816e;letter-spacing:.3px}
+  .fd2 .lb{font-size:11px;color:#8c816e}
+  .fd2 .lb.no{color:#eeb77d;border:1px solid #eeb77d;background:#241a11;border-radius:2px;padding:1px 6px}
+  .fd2 .row{display:flex;gap:10px;align-items:baseline}
+  .fd2 .tx{font-size:14px;line-height:1.6;font-weight:300;flex:1;color:#aaa28e}
+  .fd2 .tx.no{color:#eae4d6}
+  .fd2 .pl{color:#8c816e;font-size:14px;flex-shrink:0}
+  .foot .ln{min-height:44px;margin-bottom:0}
+</style></head>
+<body><div class="ph"><div class="sp">
+
+  <span class="tag new">B — 줄을 세운다 (A + 섹션 금실 · 공지 줄 두 줄 · 선 한 단 흐리게)</span>
+
+  <div style="margin:10px 0 32px">
+    <h2>고객센터</h2>
+    <p class="lead">안 되는 게 있으면 알려주세요.<br>확인하고 여기에 답을 답니다.</p>
+  </div>
+
+  <div class="rail on blk" style="display:flex;align-items:center;gap:12px">
+    <div style="flex-grow:1;min-width:0">
+      <div class="k">내 제보</div>
+      <div class="v">보낸 <span class="n" style="font-size:1.35em;color:#eeb77d">3</span>건 중
+        <span class="n" style="font-size:1.35em;color:#eeb77d">2</span>건에 답이 달렸습니다.</div>
+    </div>
+    <span style="flex-shrink:0;font-size:11px;font-weight:700;color:#12100c;background:#eeb77d;border-radius:2px;padding:3px 9px">새 답변</span>
+  </div>
+
+  <div class="blk">
+    <div class="st2"><i></i><span>무엇을 도와드릴까요</span></div>
+    <div class="help">
+      <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 5h8M12 5v3M7 11h10v5a5 5 0 0 1-10 0zM4 13h3M17 13h3M5 18l2-1M19 18l-2-1"/></svg></span>
+      <span style="flex-grow:1;min-width:0"><b>안 되는 게 있어요</b><i>이상하게 나오거나 눌러도 안 될 때</i></span>
+      <span class="go">&rsaquo;</span>
+    </div>
+    <div class="help">
+      <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 5h16v10H9l-5 4z"/></svg></span>
+      <span style="flex-grow:1;min-width:0"><b>어떻게 쓰는지 모르겠어요</b><i>찾는 게 어디 있는지 물어보실 때</i></span>
+      <span class="go">&rsaquo;</span>
+    </div>
+    <div class="help">
+      <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10.5V16H8v-2.5A6 6 0 0 1 12 3z"/></svg></span>
+      <span style="flex-grow:1;min-width:0"><b>이랬으면 좋겠어요</b><i>있었으면 하는 것이 있을 때</i></span>
+      <span class="go">&rsaquo;</span>
+    </div>
+  </div>
+
+  <div class="blk">
+    <button class="inbox">
+      <span style="color:#eeb77d;display:flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 13h4l2 3h6l2-3h4M3 13l2.5-8h13L21 13v6H3z"/></svg></span>
+      <span>보낸 제보 보기 · 직접 쓰기</span>
+      <span style="margin-left:auto;color:#8c816e;font-size:14px">&rsaquo;</span>
+    </button>
+  </div>
+
+  <div class="blk">
+    <div class="st2"><i></i><span>자주 묻는 것</span></div>
+    <input class="srch" placeholder="궁금한 것을 쳐보세요 (예: 기록, 정지)">
+    <div class="qa" style="margin-top:12px"><span class="q">기록이 안 보여요</span><span class="p">+</span></div>
+    <div class="qa"><span class="q">기기를 바꾸면 기록은 어떻게 되나요</span><span class="p">+</span></div>
+    <div style="font-size:12px;color:#8c816e;margin-top:12px;line-height:1.7">찾는 게 없으면
+      <span style="color:#eeb77d;border-bottom:1px solid #eeb77d">문의로 물어봐</span>주세요. 답이 되면 여기에 올려둡니다.</div>
+  </div>
+
+  <div class="blk">
+    <div class="st2"><i></i><span>최근 바뀐 것</span></div>
+    <div class="fd2">
+      <div class="top"><span class="dt">11/30</span><span class="lb no">공지</span></div>
+      <div class="row"><span class="tx no">이 앱의 모든 기능이 어디 있는지 한 장에 담았습니다</span><span class="pl">+</span></div>
+    </div>
+    <div class="fd2">
+      <div class="top"><span class="dt">11/30</span><span class="lb">고침 · 화면</span></div>
+      <div class="row"><span class="tx">막힌 계정이 소셜로 들어오면 열쇠를 받았다</span></div>
+    </div>
+    <div class="fd2">
+      <div class="top"><span class="dt">11/27</span><span class="lb">고침 · 서버</span></div>
+      <div class="row"><span class="tx">판 번호가 문장 앞에 서서 읽을 말을 밀고 있었다</span><span class="pl">+</span></div>
+    </div>
+    <div class="fd2">
+      <div class="top"><span class="dt">11/26</span><span class="lb no">공지</span></div>
+      <div class="row"><span class="tx no">오류 관리자가 흰 화면을 내놓던 것을 고쳤습니다</span><span class="pl">+</span></div>
+    </div>
+    <button class="more">공지함에서 전부 보기 (152) &rarr;</button>
+  </div>
+
+  <div class="foot">
+    <div class="ln"><span>이 앱이 무엇을 하는지 보기</span><em>&rsaquo;</em></div>
+    <div class="ln"><span>어디에 뭐가 있나 — 기능 지도</span><em>&rsaquo;</em></div>
+  </div>
+
+  <div style="border-top:1px solid #332b1e;margin-top:24px;padding-top:20px;font-size:12px;color:#8c816e;line-height:1.9">
+    <div>다크 전용 · 기록은 서버에 남습니다 (기기를 바꿔도 그대로)</div>
+    <div>브라우저 메뉴의 <b style="color:#aaa28e">홈 화면에 추가</b>를 누르면 앱처럼 열립니다</div>
+    <div style="margin-top:6px;white-space:nowrap">v1.0.0 (98ed307)</div>
+  </div>
+
+  <div class="why" style="margin-top:22px">값: 제목이 <b>폭을 다 쓴다</b> — 지금은 날짜·칩·펼침표가
+    가로 110px 쯤을 먹어 제목이 두 줄로 접힌다. 글자를 150% 로 키우면 그 접힘이 네 줄이 된다.
+    값: 섹션 머리가 <b>다른 화면과 같은 옷</b>을 입는다. 치름: 줄 하나가 <b>2px 더 높다</b>(네 줄이면 8px).</div>
+
+</div></div></body></html>
