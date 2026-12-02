@@ -693,8 +693,14 @@ const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
   };
   fs.writeFileSync(path.join(__dirname, 'last-report.json'), JSON.stringify(보고서, null, 2), 'utf8');
 
-  if (JSON_ONLY) { console.log(JSON.stringify(보고서, null, 2)); process.exit(FAIL ? 1 : 0); }
+  if (JSON_ONLY) { console.log(JSON.stringify(보고서, null, 2)); process.exit(FAIL ? 1 : (판정('SKIP') ? 2 : 0)); }
 
+  // ── ★ **나가는 수도 「못 본 것」을 알린다** ── (2026-12-02 · 근호가 짚었다)
+  //
+  // `FAIL ? 1 : 0` 은 **미검증을 통과로 내보낸다.** 글 쪽에서는 오늘 그 병을
+  // 고쳤는데(`SKIP` 을 판에 올리고 끝줄을 가른다) **수 쪽에 남겨 두면** 받는 쪽이
+  // 생기는 날 그게 바로 「FAIL 아닌 것을 전부 통과」다.
+  // **2 는 「FAIL 은 없고 못 본 것이 있다」** 를 뜻한다 (1 = FAIL).
   const 줄 = '─'.repeat(62);
   say('\n' + 줄);
   say(`판정한 항목 ${센것} · PASS ${센것 - FAIL} · **FAIL ${FAIL}** · 읽을 자리 ${판정('READ')} · 건너뜀 ${판정('SKIP')}`);
@@ -708,5 +714,5 @@ const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
   const 못본것 = 판정('SKIP');
   say(FAIL ? `${FAIL}건이 통과하지 못했다`
     : (못본것 ? `본 것은 대조·실물 전부 통과 — 다만 **${못본것}건은 못 봤다**` : '대조·실물 전부 통과'));
-  process.exit(FAIL ? 1 : 0);
+  process.exit(FAIL ? 1 : (판정('SKIP') ? 2 : 0));
 })();
