@@ -69,7 +69,21 @@ export default function PrivacyPage() {
        `100vh` → `100dvh` **두 줄**이 이미 적혀 있다 — 옛 브라우저는 뒤 줄을 버려
        앞 줄이 남는다. 코드 안에 `100dvh` 한 줄만 적으면 그 되돌림이 없어진다
        (「껍데기 밖에서 쓰는 같은 높이」가 그 칸의 뜻이다) */
-    <div className="full-height" style={{ background: 'var(--bg)', padding: '24px 16px 56px' }}>
+    /* ── ★ **`background: var(--bg)` 를 걷었다** ── (2026-12-02 · 정석)
+
+        `--bg` 라는 값은 **어디에도 없다.** 있는 것은 `--bg-primary` ·
+        `--bg-secondary` · `--bg-tertiary` · `--bg-glow` 넷이다. `var(--없는값)` 은
+        **오류를 안 내고 그 성질을 통째로 버린다** — 그래서 여태 이 줄은 **한 번도
+        일한 적이 없다.** 아무 자도 안 울었다(꼴을 `style={{}}` 로 적으면 그 글자는
+        CSS 가 아니라 **조각(JS)** 에 들어가서, CSS 를 보는 자들의 눈 밖이다).
+        라이브 조각 106개를 전수로 훑어 찾았다.
+
+        **`--bg-primary` 로 바꾸지 않는다.** 바꾸면 몸통의 `--bg-glow`(위쪽 번짐)를
+        이 화면만 평평하게 덮어 **다른 화면과 달라진다.** 지금 라이브가 보여주는 것은
+        「덮개 없는 꼴」이고 그것이 `SiteHome` 과 같다(그쪽도 `.full-height` 에
+        배경을 안 덮는다). **죽은 줄을 걷는 쪽이 보이는 것을 안 바꾼다** —
+        사람이 보는 날에 꼴을 흔들지 않는다. */
+    <div className="full-height" style={{ padding: '24px 16px 56px' }}>
       <div style={{ maxWidth: MAX, margin: '0 auto' }}>
 
         <button
