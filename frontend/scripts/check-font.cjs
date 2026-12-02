@@ -363,6 +363,10 @@ let fontBad = 0;
   const want = collect(path.join(__dirname, '..'));
   const missing = [...new Set(want.text.split(''))].filter((ch) => !have.has(ch));
   say('잘라둔 글꼴에 쓰는 글자가 다 있다 (없으면 npm run serif)', missing.slice(0, 12), []);
+  // 잘라 보여준 목록은 **몇 자인지 같이 말한다** — 빠진 글자가 200자인데 12자로
+  // 읽으면 「거의 다 들었다」가 된다 (2026-12-02, 맵시)
+  console.log('     쓰는 글자 ' + new Set(want.text.split('')).size + '자 중 빠진 것 '
+    + missing.length + '자' + (missing.length > 12 ? ' (12자만 보여줬다)' : ''));
 
   // 명조를 그리는 파일이 세는 목록에 다 들어 있나 — 빠진 파일이 명조를 쓰면
   // 그 화면 글자가 섞인다. `.serif-display` 를 쓰는 파일을 찾아 견준다

@@ -281,6 +281,16 @@ console.log('\n── ★ 받은 것이 JSON 인지 보는가 (2026-11-11) ─�
   const badTitle = (idx.items || []).filter((r) => /`/.test(r.text) || /^\s*★/.test(r.text)
     || stars(r.text) > codeStars(src.get(r.key)?.text)).map((r) => r.text);
   ok('공지 · 소식 제목에 `**` · 백틱 · 머리 ★ 가 없다 (코드 표시 안의 글은 빼고)', badTitle.slice(0, 3), []);
+  // ★ 자른 목록에는 총수를 붙인다 (2026-12-02, 맵시) — 제목이 150건인데 어긋남을
+  // 세 건만 보여주면 「셋만 고치면 된다」로 읽힌다. 모집단도 같이 말한다
+  console.log('     ★ 모집단이 살아 있다 — 제목 ' + (idx.items || []).length + '건을 봤다 · 어긋남 '
+    + badTitle.length + '건' + (badTitle.length > 3 ? ' (3건만 보여줬다)' : ''));
+  // 펼칠 본문이 없는 줄도 센다 — 짝이 어긋난 것이 아니라(그건 `gen-feed` 가 깬다)
+  // **한 줄 커밋이라 본문이 애초에 없는** 줄이다. 공지함에서 그 줄만 펼침 표시가
+  // 없어 꼴이 어긋나 보이고, 사람은 무엇이 바뀌었는지 제목 한 줄로만 안다
+  const 본문없는줄 = (idx.items || []).filter((r) => r.has !== true);
+  console.log('     펼칠 본문이 없는 줄 ' + 본문없는줄.length + '건'
+    + (본문없는줄.length ? ' — ' + 본문없는줄.slice(0, 5).map((r) => r.key).join(' · ') : ''));
   void raw;
   // 머리 ★ 는 갈래를 붙인 뒤에도 없어야 한다(「서버 · ★ …」). 글 **가운데**의 ★ 는 그 제목의 말이다
   const headStar = cl.filter((c) => (list.items || []).some((r) => r.text.startsWith(`${c.scope ? `${c.scope} · ` : ''}★`)));
@@ -307,6 +317,8 @@ console.log('\n── ★ 받은 것이 JSON 인지 보는가 (2026-11-11) ─�
   }
   const badDet = Object.entries(det).filter(([k, s]) => /`/.test(s) || stars(s) > codeStars(src.get(k)?.detail));
   ok('  펼친 본문에 `**` · 백틱이 없다 (코드 표시 안의 글은 빼고)', badDet.map(([k]) => k).slice(0, 3), []);
+  console.log('     ★ 모집단이 살아 있다 — 본문 ' + Object.keys(det).length + '건을 봤다 · 어긋남 '
+    + badDet.length + '건' + (badDet.length > 3 ? ' (3건만 보여줬다)' : ''));
   const gen = fs.readFileSync(path.join(ROOT, 'scripts', 'gen-feed.mjs'), 'utf8');
   ok('  걷는 손은 생성기 한 곳이다', /const plainMd = /.test(gen) && /const plainTitle = /.test(gen), true);
 }

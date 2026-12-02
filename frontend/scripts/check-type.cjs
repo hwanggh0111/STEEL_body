@@ -125,6 +125,9 @@ if (어긋남.length > 20) console.log('     … 모두 ' + 어긋남.length + '
 // ⑷ 가장 많이 섞였던 꼴을 따로 센다 — 0.5 는 눈에 안 보여서 조용히 다시 들어온다
 const 반쪽 = 어긋남.filter((x) => /[.]5$/.test(x));
 ok('  0.5 가 다시 들어온 자리', 반쪽.slice(0, 10), []);
+// 자른 목록은 **몇 곳인지 같이 말해야 한다** — 100곳인데 10곳으로 읽으면 「거의
+// 다 됐다」가 된다 (2026-12-02, 맵시 · `check-brand` 의 박힌 60 과 같은 집)
+if (반쪽.length > 10) console.log('     … 모두 ' + 반쪽.length + '곳 (10곳만 보여줬다)');
 
 // ⑶ 코드와 글이 같은 말을 하는가 — 단을 고치고 머리글을 안 고치면 글이 거짓이 된다
 const css = fs.readFileSync(path.join(ROOT, 'src', 'styles', 'globals.css'), 'utf8');
