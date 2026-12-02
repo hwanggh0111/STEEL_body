@@ -128,6 +128,7 @@
     "zoom": "node scripts/check-zoom.cjs",
     "stalechunk": "node scripts/check-stalechunk.cjs",
     "census": "node scripts/check-census.cjs",
+    "apipath": "node scripts/check-apipath.cjs",
     "aria": "node scripts/check-aria.cjs",
     "afterauth": "node scripts/check-afterauth.cjs",
     "exname": "node scripts/check-exname.cjs",
