@@ -89,6 +89,7 @@
     "ownrow": "node scripts/check-ownrow.cjs",
     "csrfskip": "node scripts/check-csrfskip.cjs",
     "heapcap": "node scripts/check-heapcap.cjs",
+    "suitepair": "node scripts/check-suitepair.cjs",
     "bcrypt": "node scripts/check-bcrypt.cjs",
     "pickport": "node scripts/check-pickport.cjs",
     "lockpair": "node scripts/check-lockpair.cjs",
