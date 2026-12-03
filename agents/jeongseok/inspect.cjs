@@ -53,7 +53,23 @@ const OFFLINE = process.argv.includes('--offline');
 const JSON_ONLY = process.argv.includes('--json');
 
 const rows = [];
-const add = (분류, id, 결과, 근거) => rows.push({ 분류, id, 결과, 근거 });
+// ── ★ **판정을 두 번 셈하던 것** ── (2026-12-03 · 근호 검수 FAIL ④)
+//
+// `add()` 22곳 중 근거를 변수로 **한 벌** 쓰는 것은 1곳뿐이고, **19곳이 판 줄과
+// 화면 줄을 따로** 적었다. 그중 **11곳은 판정식을 두 번** 적었다 —
+//
+//     add(…, 빠진것.length || 고아.length ? 'FAIL' : 'PASS', …);
+//     say(`  ${빠진것.length || 고아.length ? 'FAIL' : 'OK  '} …`);   // ← 같은 식을 또
+//
+// 한쪽만 고치면 **판과 화면이 조용히 갈라진다.** 12/3 에 내가 밟은 「통과 −1」이
+// 바로 이 꼴이었고(화면만 없는 수를 찍었다), `a085034`(주석 걷기가 두 벌) 와 같은
+// 류다. 류를 하나 닫으면 **그 파일 전체를 훑는 것까지가 한 건**이다.
+//
+// 그래서 **판정은 한 번만 셈한다**: `add()` 가 그것을 **돌려주고**, 화면은
+// `표()` 로 **글자만 옮긴다.** 식이 한 자리에만 있으면 갈라질 자리가 없다.
+const add = (분류, id, 결과, 근거) => { rows.push({ 분류, id, 결과, 근거 }); return 결과; };
+/** 판정 → 화면 글자. 판정식을 화면 쪽에서 **다시 적지 않게** 하는 한 벌 */
+const 표 = (결과) => (결과 === 'PASS' ? 'OK  ' : 결과 === 'SKIP' ? '건너뜀' : 결과);
 const say = (...a) => { if (!JSON_ONLY) console.log(...a); };
 
 const git = (...args) => {
@@ -261,7 +277,7 @@ const live = async (p) => {
 //
 // 같은 다섯을 **두 벌로 적었고 한 벌만 고쳐진** 것이다 — `a085034`(주석 걷기가
 // 두 벌) 와 같은 류다. 그래서 **한 자리에서만 적는다**: 아래 배열이 원본이고,
-// `공지물` 정규식은 **이 배열에서 지어 쓴다**(`공지물판()`).
+// 「공지 산출물인가」는 **이 배열만 본다**(`공지물인가()`).
 const 생성물 = [
   'frontend/src/data/feedIndex.json',
   'frontend/public/feed-detail.json',
@@ -287,9 +303,9 @@ function 대조() {
   for (const f of 생성물) {
     if (!fs.existsSync(path.join(ROOT, f))) { add('대조', `생성물:${f}`, 'SKIP', '파일 없음'); continue; }
     const 미커밋 = 더러운.includes(f);
-    add('대조', `생성물:${f}`, 미커밋 ? 'READ' : 'PASS',
+    const 결과 = add('대조', `생성물:${f}`, 미커밋 ? 'READ' : 'PASS',
       미커밋 ? '미커밋 — 빌드를 돌렸으면 정상이다. 다음 커밋에 같이 올라가는지만 본다' : '작업 트리 = HEAD');
-    say(`  ${미커밋 ? 'READ' : 'OK  '} ${f}${미커밋 ? '  ← 미커밋 (빌드 뒤라면 정상)' : ''}`);
+    say(`  ${표(결과)} ${f}${미커밋 ? '  ← 미커밋 (빌드 뒤라면 정상)' : ''}`);
   }
 
   // HEAD 기준 목록↔본문 짝. **배포되는 것이 HEAD 다**
@@ -300,12 +316,16 @@ function 대조() {
     const 본문있다할것 = items.filter(r => r.has).map(r => r.key);
     const 빠진것 = 본문있다할것.filter(k => !(k in detH));
     const 고아 = Object.keys(detH).filter(k => !items.some(r => r.key === k));
-    add('대조', 'HEAD 목록↔본문 짝', 빠진것.length || 고아.length ? 'FAIL' : 'PASS',
-      빠진것.length ? `has:true 인데 본문 없음 — ${빠진것.join(' ')}` :
-        고아.length ? `목록에 없는 본문 — ${고아.join(' ')}` : `${본문있다할것.length}건 전부 짝이 맞다`);
-    say(`  ${빠진것.length || 고아.length ? 'FAIL' : 'OK  '} HEAD 목록↔본문 — has:true ${본문있다할것.length}건` +
-      (빠진것.length ? `, 본문 없음 ${빠진것.length}건 [${빠진것.join(' ')}]` : '') +
-      (고아.length ? `, 고아 본문 ${고아.length}건 [${고아.join(' ')}]` : ''));
+    // ★ 목록을 **글로 한 번만 짓는다** — `join` 을 판 줄과 화면 줄에 각각 적으면
+    // 한쪽만 「앞 여덟 개만」으로 줄이는 날 둘이 갈라진다 (근호 FAIL ④)
+    const 빠진글 = 빠진것.join(' ');
+    const 고아글 = 고아.join(' ');
+    const 결과 = add('대조', 'HEAD 목록↔본문 짝', 빠진것.length || 고아.length ? 'FAIL' : 'PASS',
+      빠진것.length ? `has:true 인데 본문 없음 — ${빠진글}` :
+        고아.length ? `목록에 없는 본문 — ${고아글}` : `${본문있다할것.length}건 전부 짝이 맞다`);
+    say(`  ${표(결과)} HEAD 목록↔본문 — has:true ${본문있다할것.length}건` +
+      (빠진것.length ? `, 본문 없음 ${빠진것.length}건 [${빠진글}]` : '') +
+      (고아.length ? `, 고아 본문 ${고아.length}건 [${고아글}]` : ''));
   } else add('대조', 'HEAD 목록↔본문 짝', 'SKIP', 'HEAD 에서 못 읽음');
 }
 
@@ -442,7 +462,8 @@ async function 실물() {
     return;
   }
   if (!idx || idx.status !== 200) {
-    add('실물', '라이브 index', 'FAIL', `index 가 ${idx ? idx.status : '무응답'}`);
+    const idx글 = idx ? String(idx.status) : '무응답';
+    add('실물', '라이브 index', 'FAIL', `index 가 ${idx글}`);
     say(`  FAIL 라이브 index — ${idx ? idx.status : '무응답'}`); return;
   }
   add('실물', '라이브 index', 'PASS', `200 · ${idx.text.length}B`);
@@ -454,8 +475,8 @@ async function 실물() {
     const r = await live(u);
     const ok = r && r.status === 200 && r.text.length > 0;
     if (ok && /\/assets\/index-.*\.js$/.test(u)) main = r.text;
-    add('실물', `자원:${u}`, ok ? 'PASS' : 'FAIL', ok ? `200 · ${r.text.length}B` : `${r ? r.status : '무응답'}`);
-    say(`  ${ok ? 'OK  ' : 'FAIL'} ${u}  ${r ? r.status : '-'}`);
+    const 결과 = add('실물', `자원:${u}`, ok ? 'PASS' : 'FAIL', ok ? `200 · ${r.text.length}B` : `${r ? r.status : '무응답'}`);
+    say(`  ${표(결과)} ${u}  ${r ? r.status : '-'}`);
   }
 
   // ── 라이브 본문 ↔ **묶음에 실린 목록** ── (2026-11-09 고침)
@@ -473,8 +494,8 @@ async function 실물() {
       .split(',').map((x) => x.trim().replace(/^"|"$/g, '')) : []),
     ...(main.match(/"\.\/[A-Za-z0-9_.-]+\.js"/g) || []).map((x) => 'assets/' + x.replace(/"|\.\//g, '')),
   ])];
-  add('실물', '조각 목록', chunks.length ? 'PASS' : 'FAIL', `${chunks.length}개`);
-  say(`  ${chunks.length ? 'OK  ' : 'FAIL'} 조각 ${chunks.length}개를 걷는다`);
+  const 조각결과 = add('실물', '조각 목록', chunks.length ? 'PASS' : 'FAIL', `${chunks.length}개`);
+  say(`  ${표(조각결과)} 조각 ${chunks.length}개를 걷는다`);
 
   let 목록조각 = null; let 본문조각 = null;
   for (const c of chunks) {
@@ -505,24 +526,28 @@ async function 실물() {
     const 비밀 = 비밀갈래();
     const { 열쇠, 보안줄 } = 묶음줄(목록조각.t, 비밀);
     if (!detJ) {
-      add('실물', '라이브 본문', 'FAIL', `${주소} 이 ${det ? det.status : '무응답'}`);
-      say(`  FAIL ${주소} — ${det ? det.status : '무응답'}`);
+      const det글 = det ? String(det.status) : '무응답';
+      add('실물', '라이브 본문', 'FAIL', `${주소} 이 ${det글}`);
+      say(`  FAIL ${주소} — ${det글}`);
     } else {
       const 빠진 = 열쇠.filter((k) => !(k in detJ));
       const 새어나온것 = [...new Set(보안줄.filter((k) => k in detJ))];
       const 보안판정 = !비밀 ? 'SKIP' : (새어나온것.length ? 'FAIL' : 'PASS');
+      const 샌글 = 새어나온것.join(' ');
       add('실물', '보안 갈래는 본문이 없어야 한다', 보안판정,
         !비밀 ? '`gen-changelog.mjs` 에서 SECRET_SCOPE 를 못 읽었다 — 규칙이 바뀌었나'
-          : 새어나온것.length ? `라이브 본문에 보안 커밋 본문이 실렸다 — ${새어나온것.join(' ')}`
+          : 새어나온것.length ? `라이브 본문에 보안 커밋 본문이 실렸다 — ${샌글}`
             : `보안 줄 ${보안줄.length}건 전부 제목만 (${비밀})`);
-      say(`  ${보안판정 === 'SKIP' ? '건너뜀' : 보안판정 === 'FAIL' ? 'FAIL' : 'OK  '} 보안 갈래는 제목만 — `
+      say(`  ${표(보안판정)} 보안 갈래는 제목만 — `
         + (!비밀 ? 'SECRET_SCOPE 를 못 읽었다' : `보안 줄 ${보안줄.length}건`)
-        + (새어나온것.length ? ` · **본문 실림 ${새어나온것.length}** [${새어나온것.join(' ')}]` : ''));
-      add('실물', '묶음 목록 ↔ 라이브 본문', 빠진.length ? 'FAIL' : 'PASS',
-        `조각 ${목록조각.c} · 판 ${판 || '없음'} · 목록 열쇠 ${열쇠.length} · 본문 ${Object.keys(detJ).length}`
-        + (빠진.length ? ` · **본문 없음 ${빠진.length}** — ${빠진.slice(0, 8).join(' ')}` : ' · 어긋남 0'));
-      say(`  ${빠진.length ? 'FAIL' : 'OK  '} 묶음 목록 ↔ 본문 — 열쇠 ${열쇠.length} · 본문 ${Object.keys(detJ).length}`
-        + (빠진.length ? ` · 없음 ${빠진.length} [${빠진.slice(0, 8).join(' ')}]` : ' · 어긋남 0')
+        + (새어나온것.length ? ` · **본문 실림 ${새어나온것.length}** [${샌글}]` : ''));
+      const 본문수 = Object.keys(detJ).length;
+      const 빠진앞 = 빠진.slice(0, 8).join(' ');   // ★ 「앞 여덟」을 두 자리에 적지 않는다
+      const 짝결과 = add('실물', '묶음 목록 ↔ 라이브 본문', 빠진.length ? 'FAIL' : 'PASS',
+        `조각 ${목록조각.c} · 판 ${판 || '없음'} · 목록 열쇠 ${열쇠.length} · 본문 ${본문수}`
+        + (빠진.length ? ` · **본문 없음 ${빠진.length}** — ${빠진앞}` : ' · 어긋남 0'));
+      say(`  ${표(짝결과)} 묶음 목록 ↔ 본문 — 열쇠 ${열쇠.length} · 본문 ${본문수}`
+        + (빠진.length ? ` · 없음 ${빠진.length} [${빠진앞}]` : ' · 어긋남 0')
         + `   (판 ${판 || '없음'})`);
     }
     // ★ 라이브가 HEAD 인가 — 이 자가 FAIL 이면 위의 라이브 판정은 전부 헛일이다
@@ -578,7 +603,7 @@ async function 실물() {
           `HEAD 판 ${head판} · 라이브 본문에 ${열쇠들.includes(head판) ? '있다' : '없다'} · ${꼬리}
         ${모집단}`
           + (판정 === 'FAIL' ? ' — **배포가 안 지어졌다. 아래 라이브 판정은 옛 코드를 잰 것이다**' : ''));
-        say(`  ${판정 === 'PASS' ? 'OK  ' : 판정 === 'READ' ? 'READ' : 'FAIL'} 라이브가 HEAD 인가 — HEAD 판 ${head판}, ${꼬리}`);
+        say(`  ${표(판정)} 라이브가 HEAD 인가 — HEAD 판 ${head판}, ${꼬리}`);
         say(`        ${모집단}`);
         if (판정 === 'FAIL') say('        ★ 배포가 안 지어졌다 — 위아래 라이브 판정은 옛 코드를 잰 것이다');
         if (판정 === 'READ') {
@@ -621,14 +646,14 @@ async function 실물() {
 
     // **판이 주소에 붙어 있는가** — 이것이 11/09 뿌리를 막은 손이다. 걷히면 이레가 돌아온다
     const 판붙음 = 본문조각 ? /feed-detail\.json\?v=/.test(본문조각.t) : false;
-    add('실물', '본문 주소에 판이 붙는다', 판붙음 ? 'PASS' : 'FAIL',
+    const 판결과 = add('실물', '본문 주소에 판이 붙는다', 판붙음 ? 'PASS' : 'FAIL',
       본문조각 ? `${본문조각.c}` : '본문을 받는 조각을 못 찾았다');
-    say(`  ${판붙음 ? 'OK  ' : 'FAIL'} 본문 주소에 판이 붙는다 ${본문조각 ? '(' + 본문조각.c + ')' : ''}`);
+    say(`  ${표(판결과)} 본문 주소에 판이 붙는다 ${본문조각 ? '(' + 본문조각.c + ')' : ''}`);
   }
 
   const h = await live('/api/health');
-  add('실물', 'api/health', h && h.status === 200 ? 'PASS' : 'FAIL', `${h ? h.status : '무응답'}`);
-  say(`  ${h && h.status === 200 ? 'OK  ' : 'FAIL'} /api/health  ${h ? h.status : '-'}`);
+  const 건강결과 = add('실물', 'api/health', h && h.status === 200 ? 'PASS' : 'FAIL', `${h ? h.status : '무응답'}`);
+  say(`  ${표(건강결과)} /api/health  ${h ? h.status : '-'}`);
 }
 
 // ─── 3. 분기 ──────────────────────────────────────────────────────────────
@@ -662,10 +687,10 @@ function 분기() {
   const 모집단섹션 = /모집단 — 로딩 문구를 가진 화면 전수/.test(글)
     && /readdirSync/.test(글)
     && /셈 0 은 통과가 아니다/.test(글);
-  add('분기', '세 상태 자 + 모집단 전수', 모집단섹션 ? 'PASS' : 'FAIL',
+  const 분기결과 = add('분기', '세 상태 자 + 모집단 전수', 모집단섹션 ? 'PASS' : 'FAIL',
     모집단섹션 ? 'check-threestate 가 로딩 문구 화면을 **걸어서** 전수로 본다'
       : '그 자가 모집단을 이름으로만 든다 — 새 화면이 붙으면 아무도 모른다 (11/19 에 붙인 섹션이 사라졌다)');
-  say(`  ${모집단섹션 ? 'OK  ' : 'FAIL'} check-threestate 가 모집단을 전수로 본다` +
+  say(`  ${표(분기결과)} check-threestate 가 모집단을 전수로 본다` +
     (모집단섹션 ? '' : '  ← 11/19 에 붙인 섹션이 사라졌다'));
 }
 
@@ -713,9 +738,9 @@ function 류() {
   const files = 파일들(['frontend/src', 'backend/src'], /\.(js|jsx|mjs)$/);
   const 류들 = 류훑기(files.map((f) => ({ 이름: rel(f), 글: fs.readFileSync(f, 'utf8') })));
   for (const [k, v] of Object.entries(류들)) {
-    add('류', k, v.후보.length ? 'READ' : 'PASS', `자리 ${v.자리} · 후보 ${v.후보.length}` +
+    const 류결과 = add('류', k, v.후보.length ? 'READ' : 'PASS', `자리 ${v.자리} · 후보 ${v.후보.length}` +
       (v.후보.length ? ` — ${v.후보.slice(0, 12).join(' ')}${v.후보.length > 12 ? ' …' : ''}` : ''));
-    say(`  ${v.후보.length ? 'READ' : 'OK  '} ${k} — 자리 ${v.자리} · 후보 ${v.후보.length}`);
+    say(`  ${표(류결과)} ${k} — 자리 ${v.자리} · 후보 ${v.후보.length}`);
     if (v.후보.length) say('        ' + v.후보.slice(0, 12).join('  ') + (v.후보.length > 12 ? '  …' : ''));
   }
   add('류', '훑은 운영 파일', 'PASS', `${files.length}개`);
@@ -917,9 +942,9 @@ const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
       ? `**한 건도 못 돌렸다** — ${자기.까닭 || '까닭 모름'}`
       : `자기점검 ${자기.총수}건 · 통과 ${자기.총수 - 자기.진수}`
         + (자기.진수 ? ` · **안 잡히는 것 ${자기.진수}건** [${자기.진이름.slice(0, 3).join(' · ')}]` : '');
-    add('자기점검', '이 자의 되돌려-FAIL', 됐나 ? 'PASS' : 'FAIL', 셈글);
+    const 자기결과 = add('자기점검', '이 자의 되돌려-FAIL', 됐나 ? 'PASS' : 'FAIL', 셈글);
     say('\n── 5. 자기점검 — 이 자가 거짓을 내지 않는가 (`--되돌려` 를 조용히 돌린다) ──');
-    say(`  ${됐나 ? 'OK  ' : 'FAIL'} ${셈글}`);
+    say(`  ${표(자기결과)} ${셈글}`);
   }
 
   const 판정 = (r) => rows.filter(x => x.결과 === r).length;
