@@ -27,7 +27,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const TMP = path.join(ROOT, '.check-adminapi.json');
+const TMP = require('./_tmpdb.cjs').임시길('adminapi');
 const ADMIN_EMAIL = 'boss@adminapi.local';
 let PORT = 4780;
 let BASE = '';

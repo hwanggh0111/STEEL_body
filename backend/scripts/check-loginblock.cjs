@@ -39,7 +39,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const TMP = path.join(ROOT, '.check-loginblock.json');
+const TMP = require('./_tmpdb.cjs').임시길('loginblock');
 const ADMIN_EMAIL = 'boss@loginblock.local';
 const 되돌려 = process.argv.includes('--되돌려');
 let PORT = 0;

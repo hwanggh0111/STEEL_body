@@ -16,7 +16,7 @@
 
 const path = require('path');
 const fs = require('fs');
-const TMP_DB = path.join(__dirname, '..', '.check-join.json');
+const TMP_DB = require('./_tmpdb.cjs').임시길('join');
 fs.writeFileSync(TMP_DB, JSON.stringify({ users: [], _nextId: {} }), 'utf-8');
 process.env.DB_FILE = TMP_DB;
 process.env.JWT_SECRET = 'check-secret-check-secret-check-secret';

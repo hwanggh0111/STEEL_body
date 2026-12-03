@@ -29,7 +29,7 @@ const path = require('path');
 // `git status` 가 더러워지고 `check-tidy` 가 운다(11/27 에 둘이 또 남았다).
 // 자 30개가 쓰는 공용 손(`_tmpdb.cjs`)은 이미 `.writing` 까지 치운다 —
 // 서버를 띄우는 자 넷만 그 손을 안 쓰고 있었다. 같은 손으로 모은다
-const TMP_DB = path.join(__dirname, '.check-order.json');
+const TMP_DB = require('./_tmpdb.cjs').임시길('order');
 const 치운다 = require('./_tmpdb.cjs')(TMP_DB);
 
 let bad = 0;

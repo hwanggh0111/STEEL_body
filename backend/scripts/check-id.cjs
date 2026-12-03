@@ -15,9 +15,8 @@
 //   6. 30일에 한 번인가, 그리고 **한 번도 안 바꾼 사람은 막히지 않는가**
 //   7. 로그인 없이 부를 수 있는가 (안 되어야 한다)
 
-const path = require('path');
 const fs = require('fs');
-const TMP_DB = path.join(__dirname, '..', '.check-id.json');
+const TMP_DB = require('./_tmpdb.cjs').임시길('id');
 fs.writeFileSync(TMP_DB, JSON.stringify({ users: [], _nextId: {} }), 'utf-8');
 process.env.DB_FILE = TMP_DB;
 process.env.JWT_SECRET = 'check-secret-check-secret-check-secret';

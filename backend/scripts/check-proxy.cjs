@@ -62,7 +62,7 @@ for (const ip of ['203.0.113.9', '8.8.8.8', '172.32.0.1', '::ffff:203.0.113.9', 
 
 console.log('\n── 사설 주소가 차단 목록에 들어가나 ──');
 // 진짜 DB 는 안 건드린다
-const TMP = path.join(__dirname, '..', '.check-proxy.json');
+const TMP = require('./_tmpdb.cjs').임시길('proxy');
 for (const f of [TMP, TMP.replace(/\.json$/, '') + '.photos.json']) {
   if (fs.existsSync(f)) fs.unlinkSync(f);
 }

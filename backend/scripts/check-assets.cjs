@@ -29,7 +29,7 @@ const { spawn } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, '..', 'frontend', 'dist');
-const TMP = path.join(ROOT, '.check-assets.json');
+const TMP = require('./_tmpdb.cjs').임시길('assets');
 let PORT = 4762;
 let BASE = '';
 

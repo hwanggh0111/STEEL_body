@@ -27,7 +27,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const TMP = path.join(ROOT, '.check-shield.json');
+const TMP = require('./_tmpdb.cjs').임시길('shield');
 // 포트는 **비어 있는 자리를 찾아 쓴다.**
 //
 // 처음에는 4599 로 못박아 뒀는데, 앞 시험이 남긴 서버가 그 자리에 살아 있으면

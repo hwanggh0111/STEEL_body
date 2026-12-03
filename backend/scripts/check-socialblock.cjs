@@ -32,7 +32,7 @@ const { spawn } = require('child_process');
 
 const ROOT = require('path').join(__dirname, '..');
 
-const TMP = path.join(ROOT, '.check-socialblock.json');
+const TMP = require('./_tmpdb.cjs').임시길('socialblock');
 const 되돌려 = process.argv.includes('--되돌려');
 const PW = 'socialhttp12345';
 const 막힐메일 = 'blockedsocial@fake.local';

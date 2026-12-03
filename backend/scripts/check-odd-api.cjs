@@ -16,7 +16,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const TMP = path.join(ROOT, '.check-odd.json');
+const TMP = require('./_tmpdb.cjs').임시길('odd');
 let PORT = 4700;
 let BASE = '';
 

@@ -18,7 +18,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const TMP = path.join(ROOT, '.check-cardioapi.json');
+const TMP = require('./_tmpdb.cjs').임시길('cardioapi');
 let PORT = 4740;
 let BASE = '';
 

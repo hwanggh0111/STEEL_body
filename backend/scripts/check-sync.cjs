@@ -18,7 +18,7 @@
 const path = require('path');
 const fs = require('fs');
 
-const TMP = path.join(__dirname, '..', '.sync-check.json');
+const TMP = require('./_tmpdb.cjs').임시길('sync');
 process.env.DB_FILE = TMP;
 process.env.JWT_SECRET = 'x'.repeat(40);
 if (fs.existsSync(TMP)) fs.unlinkSync(TMP);

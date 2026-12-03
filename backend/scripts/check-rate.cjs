@@ -21,7 +21,7 @@
 const path = require('path');
 const fs = require('fs');
 
-const TMP = path.join(__dirname, '..', '.rate-check.json');
+const TMP = require('./_tmpdb.cjs').임시길('rate');
 process.env.DB_FILE = TMP;
 process.env.JWT_SECRET = 'rate-check-' + 'x'.repeat(40);
 process.env.NODE_ENV = 'test';

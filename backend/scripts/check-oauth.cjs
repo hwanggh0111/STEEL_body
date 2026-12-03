@@ -26,7 +26,7 @@
 // ── 환경을 먼저 세운다. db.js 는 읽히는 순간 DB 경로를 정한다 ──
 const path = require('path');
 const fs = require('fs');
-const TMP_DB = path.join(__dirname, '..', '.check-oauth.json');
+const TMP_DB = require('./_tmpdb.cjs').임시길('oauth');
 fs.writeFileSync(TMP_DB, JSON.stringify({ users: [], _nextId: {} }), 'utf-8');
 process.env.DB_FILE = TMP_DB;
 process.env.JWT_SECRET = 'check-secret-check-secret-check-secret';

@@ -10,7 +10,7 @@ const fs = require('fs');
 const os = require('os');
 
 // 진짜 DB 를 건드리지 않는다. 검사용 파일을 따로 쓰고 끝나면 지운다
-const TMP = path.join(__dirname, '..', '.photos-check.json');
+const TMP = require('./_tmpdb.cjs').임시길('photos');
 process.env.DB_FILE = TMP;
 
 const db = require('../src/db');

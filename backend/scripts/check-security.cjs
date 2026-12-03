@@ -20,7 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const TMP = path.join(__dirname, '..', '.check-security.json');
+const TMP = require('./_tmpdb.cjs').임시길('security');
 for (const f of [TMP, TMP.replace(/\.json$/, '') + '.photos.json']) {
   if (fs.existsSync(f)) fs.unlinkSync(f);
 }

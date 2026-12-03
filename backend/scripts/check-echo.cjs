@@ -23,8 +23,7 @@
 //
 // 운동 기록(`workouts`)은 이 목록에 없다 — 그쪽은 저장한 뒤 **목록을 다시 받아온다**
 // (`workoutStore.fetchAll`). 돌려주는 것과 다시 받는 것 중 하나면 된다.
-const path = require('path');
-const TMP = path.join(__dirname, '..', '.check-echo.json');
+const TMP = require('./_tmpdb.cjs').임시길('echo');
 process.env.DB_FILE = TMP;
 process.env.JWT_SECRET = 'check-echo-' + 'x'.repeat(30);
 process.env.NODE_ENV = 'test';

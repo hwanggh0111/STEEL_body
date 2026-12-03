@@ -19,12 +19,27 @@ const fs = require('fs');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const TMP = path.join(ROOT, '.save-check.json');
+const TMP = require('./_tmpdb.cjs').임시길('save');
+// 깨진 파일 몫 — 아래 「깨진 파일은 옆에 치워둔다」가 쓴다. `storage.keepBroken` 이
+// 이 파일을 **`.broken-<날시각>` 으로 이름만 바꿔 옆에 둔다**(지우지 않는다). 그
+// 자취가 여태 `backend/` 에 남아 **다음 check-save 가 들어오며 지울 때까지** 트리에
+// 앉아 있었다 — 자리를 밖으로 옮겨 트리에 아무것도 안 남게 한다
+const BROKEN = require('./_tmpdb.cjs').임시길('save-broken');
+const BROKEN_표 = require('path').basename(BROKEN);
 const DB_SRC = require.resolve('../src/db');
+// ── ★ **내 것만 치운다** ── (2026-12-03 · 근호)
+//
+// 옛 판은 `backend/` 를 훑어 `.save-check` 로 시작하는 것을 **전부** 지웠다.
+// 창 하나일 때는 맞았는데 창이 **넷**이 되면서 그것이 **남의 살아 있는 임시 DB를
+// 지우는 손**이 됐다 — 내가 들어오며 비질하면 옆 창이 쓰던 판이 사라진다.
+// 이제 자리는 `os.tmpdir()` 이고 이름에 **프로세스 번호**가 붙으니, 비질도
+// **내 번호가 붙은 것만** 한다.
 const clean = () => {
-  for (const f of fs.readdirSync(ROOT)) {
-    if (f.startsWith('.save-check')) {
-      try { fs.unlinkSync(path.join(ROOT, f)); } catch { /* 없으면 그만 */ }
+  const 방 = path.dirname(TMP);
+  const 내표 = path.basename(TMP);          // hgh-check-save-<번호>.json
+  for (const f of fs.readdirSync(방)) {
+    if (f.startsWith(내표) || f.startsWith(BROKEN_표)) {
+      try { fs.unlinkSync(path.join(방, f)); } catch { /* 없으면 그만 */ }
     }
   }
 };
@@ -166,11 +181,15 @@ const waitFor = (fn, limit = 4000) => new Promise((resolve) => {
 
   // **깨진 파일을 만나면 지우지 말고 옆에 치워둔다.** 여태 조용히 기본값으로 되돌렸다 —
   // 그러면 사람은 「기록이 전부 사라졌다」를 보고, 되살릴 파일도 없다
-  const broken = path.join(ROOT, '.save-check-broken.json');
+  const broken = BROKEN;
   fs.writeFileSync(broken, '{"workouts":[{"exer', 'utf-8');
   ok('깨진 파일은 빈 DB 로 시작한다', inFreshProcess(broken, 'd.getWorkouts(1).length'), '0');
   ok('  모집단 — 깨진 파일은 옆에 치워둔다 (되살릴 수 있게 · 훑기가 산다)',
-    fs.readdirSync(ROOT).filter((f) => f.startsWith('.save-check-broken.json.broken-')).length, 1);
+    fs.readdirSync(path.dirname(BROKEN)).filter((f) => f.startsWith(BROKEN_표 + '.broken-')).length, 1);
+  // 세고 난 뒤 **내 자취를 걷는다** — `storage.keepBroken` 은 깨진 파일을
+  // **이름만 바꿔 옆에 두고 지우지 않는다.** 여기서 안 걷으면 `os.tmpdir()` 에
+  // 쌓인다 (트리는 안 더럽히지만 찌꺼기는 찌꺼기다 — 다음 사람이 그 자리를 못 믿는다)
+  clean();
 
   // ── 차례를 색인이 들고 있다 (2026-09-30, `npm run bench` 로 잡았다) ──
   //

@@ -38,7 +38,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const TMP = path.join(ROOT, '.check-dbceiling.json');
+const TMP = require('./_tmpdb.cjs').임시길('dbceiling');
 const 되돌려 = process.argv.includes('--되돌려');
 
 process.env.DB_FILE = TMP;

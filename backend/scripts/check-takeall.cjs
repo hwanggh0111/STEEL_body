@@ -31,7 +31,7 @@ const path = require('path');
 
 // ── 임시 DB 로 시작한다 ──────────────────────────────────────
 // **진짜 DB 를 건드리지 않는다** — 트리를 셋이 쓰고 개발 서버가 켜져 있다
-const TMP = path.join(__dirname, '..', '.check-takeall.json');
+const TMP = require('./_tmpdb.cjs').임시길('takeall');
 process.env.DB_FILE = TMP;
 const db = require('../src/db');
 require('./_tmpdb.cjs')(TMP);

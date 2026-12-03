@@ -13,7 +13,7 @@
 const path = require('path');
 const fs = require('fs');
 
-const TMP = path.join(__dirname, '..', '.write-check.json');
+const TMP = require('./_tmpdb.cjs').임시길('write');
 process.env.DB_FILE = TMP;
 
 const storage = require('../src/storage');

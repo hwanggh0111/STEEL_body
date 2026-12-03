@@ -14,9 +14,8 @@
 //
 // 진짜 DB 는 건드리지 않는다 — DB_FILE 로 임시 파일을 가리킨 뒤 지운다.
 const fs = require('fs');
-const path = require('path');
 
-const TMP = path.join(__dirname, '..', '.check-account.json');
+const TMP = require('./_tmpdb.cjs').임시길('account');
 for (const f of [TMP, TMP.replace(/\.json$/, '') + '.photos.json']) {
   if (fs.existsSync(f)) fs.unlinkSync(f);
 }

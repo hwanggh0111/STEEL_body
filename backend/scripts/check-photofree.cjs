@@ -32,7 +32,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const TMP = path.join(__dirname, '.check-photofree.json');
+const TMP = require('./_tmpdb.cjs').임시길('photofree');
 process.env.DB_FILE = TMP;
 process.env.JWT_SECRET = 'photofree-' + 'x'.repeat(40);
 process.env.NODE_ENV = 'test';

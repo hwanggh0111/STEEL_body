@@ -33,7 +33,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const TMP = path.join(ROOT, '.check-csrfhttp.json');
+const TMP = require('./_tmpdb.cjs').임시길('csrfhttp');
 const 되돌려 = process.argv.includes('--되돌려');
 const PW = 'csrfhttp12345';
 const 메일 = 'csrf@csrfhttp.local';

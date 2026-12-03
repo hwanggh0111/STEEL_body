@@ -23,7 +23,7 @@ const fs = require('fs');
 const http = require('http');
 const { execFileSync } = require('child_process');
 
-const TMP = path.join(__dirname, '.check-fresh.json');
+const TMP = require('./_tmpdb.cjs').임시길('fresh');
 process.env.DB_FILE = TMP;
 process.env.JWT_SECRET = 'check-fresh-' + 'x'.repeat(30);
 process.env.NODE_ENV = 'test';

@@ -122,7 +122,7 @@ console.log('\n── 남의 기기 알림을 끌 수 있었다 (2026-09-04) ─
 {
   const fs = require('fs');
   const path = require('path');
-  const TMP = path.join(__dirname, '..', '.check-reminder.json');
+  const TMP = require('./_tmpdb.cjs').임시길('reminder');
   for (const f of [TMP, TMP.replace(/\.json$/, '') + '.photos.json']) {
     if (fs.existsSync(f)) fs.unlinkSync(f);
   }
