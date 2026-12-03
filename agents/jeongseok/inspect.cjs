@@ -99,14 +99,20 @@ function 묶음줄(조각글, 비밀) {
 // ── 되돌려-FAIL ── `--되돌려` 로 돈다.
 // 고쳐 놓고 「PASS 가 떴다」로 끝내면 자가 장식이 된다. 일부러 어긋난 묶음을
 // 먹여 **FAIL 이 보이는지**까지 본다 (2026-11-16 · 벼림 요청).
-function 되돌려() {
+function 되돌려(조용히 = false) {
+  const 말 = (t) => { if (!조용히) console.log(t); };
   const 비밀 = 비밀갈래();
-  if (!비밀) { console.log('되돌려: SECRET_SCOPE 를 못 읽었다 — 자부터 고쳐라'); return 1; }
+  if (!비밀) {
+    말('되돌려: SECRET_SCOPE 를 못 읽었다 — 자부터 고쳐라');
+    // ★ `진이름` 을 **빼놓고 돌리면 부르는 쪽이 `.slice` 에서 터진다** — 12/3 에
+    // 「0건이 통과로 새나」를 되돌려 보다가 내가 바로 밟았다. 꼴을 **한 벌로** 돌린다
+    return { 총수: 0, 진수: 1, 진이름: ['되돌려를 한 건도 못 돌렸다'], 까닭: 'SECRET_SCOPE 를 못 읽었다' };
+  }
   const 보안줄글 = 'key:"aaa1111",date:"2026-11-13",text:"t",label:"고침",scope:"보안"';
   const 보통줄글 = 'key:"bbb2222",date:"2026-11-13",text:"t",label:"고침",scope:"가져오기",has:!0';
   const 본문없는보통 = 'key:"ccc3333",date:"2026-11-13",text:"t",label:"고침",scope:"꼴",has:!0';
   const 판 = [];
-  const 보다 = (이름, 조건) => { 판.push([이름, 조건]); console.log(`  ${조건 ? 'OK  ' : 'FAIL'} ${이름}`); };
+  const 보다 = (이름, 조건) => { 판.push([이름, 조건]); 말(`  ${조건 ? 'OK  ' : 'FAIL'} ${이름}`); };
 
   // ① 보안 줄은 본문이 없어야 PASS — `has` 가 없으니 「빠진」에도 안 들어간다
   let r = 묶음줄([보안줄글, 보통줄글].join(','), 비밀);
@@ -193,8 +199,8 @@ function 되돌려() {
   }
 
   const 진 = 판.filter(([, ok]) => !ok);
-  console.log(진.length ? `되돌려: ${진.length}건이 안 잡힌다 — 자가 거짓이다` : `되돌려: ${판.length}건 전부 잡는다`);
-  return 진.length ? 1 : 0;
+  말(진.length ? `되돌려: ${진.length}건이 안 잡힌다 — 자가 거짓이다` : `되돌려: ${판.length}건 전부 잡는다`);
+  return { 총수: 판.length, 진수: 진.length, 진이름: 진.map(([n]) => n) };
 }
 
 const readJSON = (s) => { try { return JSON.parse(s); } catch { return null; } };
@@ -810,7 +816,7 @@ const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
 (async () => {
   if (process.argv.includes('--되돌려') || process.argv.includes('--selftest')) {
     say('정석 자 되돌려-FAIL — 일부러 어긋난 묶음을 먹인다');
-    process.exit(되돌려());
+    process.exit(되돌려().진수 ? 1 : 0);
   }
   say('정석 검사소 — ' + new Date().toISOString().slice(0, 16).replace('T', ' ') +
     (OFFLINE ? ' · offline' : ' · ' + LIVE));
@@ -818,6 +824,30 @@ const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
   await 실물();
   분기();
   류();
+
+  // ── ★ **이 자의 자기점검 22건이 아무 셈에도 안 들어갔다** ── (2026-12-03 · 벼림 결정)
+  //
+  // 이 자는 **라이브 그물을 탄다.** 그래서 `npm run check` 묶음에는 **안 넣는다** —
+  // 그물이 없거나 라이브가 자는 자리에서 묶음 전체가 FAIL/터짐이 되고, 그때 사람이
+  // 배우는 것은 「자를 무시하자」다. 세션 첫 걸음으로 손으로 도는 자로 둔다.
+  //
+  // ★ 대신 **제 셈을 제가 찍는다.** 여태 `--되돌려` 는 **따로 돌려야만** 보였고
+  // 평소 셈(`판정한 항목 N`)에 **한 건도 안 들어갔다** — 22건 중 하나가 썩어도
+  // 수가 안 줄어든다. `29fdbad`(「건너뛴 자가 아무도 안 돌린다」)와 같은 류를
+  // **이 자 자신이** 가지고 있었다. 그래서 매번 조용히 돌려 **판에 한 줄로 올린다.**
+  {
+    const 자기 = 되돌려(true);
+    const 됐나 = 자기.총수 > 0 && !자기.진수;
+    // ★ **화면 줄과 판 줄을 한 벌로 쓴다** — 둘로 적었더니 0건 갈래에서 화면만
+    // 「통과 -1」이라는 **없는 수**를 지어냈다 (12/3 · 되돌려가 잡았다)
+    const 셈글 = 자기.총수 === 0
+      ? `**한 건도 못 돌렸다** — ${자기.까닭 || '까닭 모름'}`
+      : `자기점검 ${자기.총수}건 · 통과 ${자기.총수 - 자기.진수}`
+        + (자기.진수 ? ` · **안 잡히는 것 ${자기.진수}건** [${자기.진이름.slice(0, 3).join(' · ')}]` : '');
+    add('자기점검', '이 자의 되돌려-FAIL', 됐나 ? 'PASS' : 'FAIL', 셈글);
+    say('\n── 5. 자기점검 — 이 자가 거짓을 내지 않는가 (`--되돌려` 를 조용히 돌린다) ──');
+    say(`  ${됐나 ? 'OK  ' : 'FAIL'} ${셈글}`);
+  }
 
   const 판정 = (r) => rows.filter(x => x.결과 === r).length;
   const 센것 = rows.filter(x => x.결과 === 'PASS' || x.결과 === 'FAIL').length;
