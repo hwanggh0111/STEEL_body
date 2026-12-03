@@ -643,6 +643,12 @@ router.get('/ai-dashboard', adminAuth, (req, res) => {
     stats: {
       totalRequests: stats.totalRequests,
       totalBlocks: stats.blockedRequests,
+      // ── ★ **핑은 요청 셈에서 뺐다** ── (2026-12-03 · 벼림)
+      // 깨워두기가 14분마다 제게 보내는 핑이 여태 `totalRequests` 에 섞여
+      // **사람 0명인 날에도 「요청 처리 103건」**이 적혔다. 가르고 나면 위 수는
+      // 참말이 되고, 아래 둘로 **깨워두기가 도는지도 보인다**(여태 보는 눈이 없었다)
+      내부핑: stats.내부핑,
+      밖건강확인: stats.밖건강확인,
       requestTracking: stats.requestTracking,
       loginFailureTracking: stats.loginFailureTracking,
       spamTracking: stats.spamTracking,
@@ -815,7 +821,9 @@ router.post('/scan', adminAuth, async (req, res) => {
   // 4. AI Guard 상태
   const cat4 = 'AI_GUARD';
   const stats = aiGuard.getStats();
-  pass(cat4, '요청 처리: ' + stats.totalRequests + '건');
+  // ★ 핑을 뺀 수다 — 아래 줄이 그 뺀 것을 따로 말한다 (2026-12-03 · 벼림)
+  pass(cat4, '요청 처리: ' + stats.totalRequests + '건 (사람 트래픽 · 건강확인 뺀 수)');
+  pass(cat4, '깨워두기 핑: ' + stats.내부핑 + '건 · 밖 건강확인: ' + stats.밖건강확인 + '건');
   pass(cat4, '차단: ' + stats.blockedRequests + '건');
   if (stats.activeLocks > 0) pass(cat4, '활성 IP 잠금: ' + stats.activeLocks + '건');
   else pass(cat4, '활성 IP 잠금 없음');
@@ -991,7 +999,10 @@ router.get('/report', adminAuth, (req, res) => {
       ...stats.threats,
       totalBlocked: stats.blockedRequests,
       totalRequests: stats.totalRequests,
+      // ★ 분모가 **참말이 됐다** (2026-12-03 · 벼림) — 여태 깨워두기 핑이 분모에
+      // 섞여 **막은 비율이 실제보다 낮게** 보였다. 사람이 적은 날일수록 더 틀렸다
       blockRate: stats.totalRequests > 0 ? ((stats.blockedRequests / stats.totalRequests) * 100).toFixed(2) + '%' : '0%',
+      내부핑: stats.내부핑,
       activeLocks: stats.activeLocks,
       suspensions: suspensions.length,
       blacklistEntries: blacklist.length,

@@ -198,6 +198,10 @@ const suspensionCounts = new Map(); // userId → count
 const aiLogs = [];                  // max 500
 
 let totalRequests = 0;
+/** 깨워두기가 제게 보낸 핑 (요청 셈에 안 넣는다 — 위 미들웨어의 까닭) */
+let 내부핑 = 0;
+/** 밖에서 온 건강확인 (Render 의 것 등). 이것도 사람 트래픽이 아니다 */
+let 밖건강확인 = 0;
 let blockedRequests = 0;
 let threats = { level2: 0, level3: 0, level4: 0 };
 
@@ -843,7 +847,26 @@ if (cleanup.unref) cleanup.unref();
 // ── 메인 미들웨어 ──
 function aiGuardMiddleware(req, res, next) {
   const ip = req.ip || req.connection?.remoteAddress || 'unknown';
-  totalRequests++;
+  // ── ★ **요청 셈은 건강확인을 비킨 뒤에 올린다** ── (2026-12-03 · 벼림 · 근호 조건부)
+  //
+  // 여기 `totalRequests++` 가 있었다 — **건강확인을 비키는 줄(`:873`)보다 앞**이라
+  // `keepWarm` 이 14분마다 두드리는 제 핑까지 세어졌다(`utils/keepWarm.js`).
+  //
+  // 값이 아니라 **수가 틀렸다**: 사람이 한 명도 안 들어온 날 관리자 화면이
+  // 「요청 처리 103건」이라 적고, `blockRate` 의 **분모**가 그만큼 불어
+  // **막은 비율이 실제보다 낮게** 보인다(`routes/security.js:993`).
+  //
+  // 그리고 그 셈이 **돈을 쓴다** — 셈이 올라가면 2분마다 도는 `flushAiDay` 가
+  // 「넘길 차이가 있다」고 보고 `db.bumpAiDay` 를 부르고, 이 앱의 DB 는 Postgres
+  // 안의 **덩이 하나**라 **전체가 다시 나간다**(`storage.js`). 즉 **사람 0명으로
+  // ~14분마다 DB 가 통째로 전송된다.** Neon 무료는 전송 5GB 를 쓰면 **컴퓨트가
+  // 정지되어 읽기조차 막힌다** — 운동 1만 줄(덩이 2.67MB)이면 **유지 트래픽만으로**
+  // 월 8.3GB 로 그 선을 넘는다.
+  //
+  // ★ 그냥 안 세면 **깨워두기가 도는지 아무도 못 본다.** 그래서 비킴 앞에서
+  // **핑만 따로** 센다 — 수가 참말이 되고, 깨워두기를 보는 눈이 공짜로 생긴다.
+  // 돌려서 쟀다(근호): 핑 1회 → 요청 셈 0→1 → `flushAiDay` 가 덩이를 내보냈고,
+  // 핑 없이 두 번 부르면 **나간 횟수 0**(빈 쓰기 막음이 실제로 선다).
 
   // 헬스체크와 정적 파일은 아무것도 안 본다
   // ── **방어막의 문을 뜻으로 여닫는다** ── (2026-11-24 · 정석)
@@ -870,7 +893,13 @@ function aiGuardMiddleware(req, res, next) {
   const 길 = req.path.toLowerCase();
   const 길끝없이 = 길.replace(new RegExp('/+$'), '') || '/';
 
-  if (길끝없이 === '/api/health') return next();
+  if (길끝없이 === '/api/health') {
+    // 제가 저를 깨우는 핑인가(`keepWarm` 이 붙이는 표) — 밖에서 온 건강확인과 가른다
+    if (String(req.headers['user-agent'] || '').includes('blackiron-keepwarm')) 내부핑++;
+    else 밖건강확인++;
+    return next();
+  }
+  totalRequests++;
   // 정적 파일 / SPA 경로는 보안 검사 스킵 (API만 검사)
   // — favicon, /assets/*, /icons/*, .js/.css/.png 등 → API 외 경로는 통과
   if (!길.startsWith('/api/')) return next();
@@ -1244,6 +1273,7 @@ module.exports.getBlockedIPs = () => {
 };
 module.exports.getStats = () => ({
   totalRequests, blockedRequests, threats,
+  내부핑, 밖건강확인,
   suspiciousIPs: [...blockedIPs.keys()],
   activeLocks: blockedIPs.size,
   requestTracking: requestCounts.size,
