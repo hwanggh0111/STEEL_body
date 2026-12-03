@@ -228,6 +228,34 @@ function 되돌려(조용히 = false) {
     보다('★ 까닭을 판정이 들고 나온다 — 부르는 쪽이 글을 지어내지 않게',
       /코드 자리 2개/.test(라이브판정(라이브, 'ddb4366', 거리, 3, 2).까닭 || '')
       && /앱 코드에 안 닿는다/.test(라이브판정(라이브, 'ddb4366', 거리, 15, 0).까닭 || ''));
+    // ── ★ **모집단 축을 뒤집은 것** ── (12/3 · 근호가 거짓 PASS 꼴 넷을 받아냈다)
+    //
+    // 옛 `앱범위`(허락 목록)는 적지 않은 경로를 **조용히 PASS 쪽으로 흘렸다.**
+    // 근호가 받아낸 넷을 **그대로 못으로 박는다** — 이 넷이 PASS 로 돌아가면 울어야
+    // 한다. 그리고 `frontend/index.html` 은 옛 식에서 **한 번도 일한 적이 없었다**
+    // (묶음 뒤 `\/` 를 요구해 `frontend/index.html/…` 만 걸렸다) — 그 꼴도 센다.
+    {
+      const 코드자리 = 코드자리들;   // ★ 몸통 한 벌을 그대로 쓴다 — 베끼면 안 운다
+      const 넷 = ['frontend/index.html', 'frontend/vite.config.js', 'render.yaml', 'frontend/package.json'];
+      보다('★ 근호가 받아낸 거짓 PASS 꼴 넷이 **코드 자리로 든다**',
+        넷.every((f) => 코드자리([f]).length === 1));
+      보다('★ 그 넷이면 판정이 READ 다 (「앱 코드에 안 닿는다」로 PASS 가 안 난다)',
+        넷.every((f) => 라이브판정(['ddb4366'], 'ddb4366', { ddb4366: 1 }, 1, 코드자리([f]).length).판정 === 'READ'));
+      보다('`frontend/index.html` 은 **옛 허락 목록에서 한 번도 안 걸렸다**(죽은 줄)',
+        !/^(frontend\/(src|public|index\.html)|backend\/src)\//.test('frontend/index.html'));
+      보다('자·일지·문서는 앱 밖이다 — 코드 자리로 안 든다',
+        코드자리(['agents/jeongseok/inspect.cjs', 'README.md', 'scripts/lib/census.cjs',
+          'backend/scripts/check-abuse.cjs', 'frontend/scripts/check-stale.cjs', 'docs/BUGS.md']).length === 0);
+      보다('공지 산출물 다섯은 코드 자리가 아니다 (`생성물` 한 벌을 본다)',
+        코드자리(생성물).length === 0 && 생성물.length === 5);
+      보다('앱 코드는 코드 자리로 든다 (그물이 살아 있다)',
+        코드자리(['frontend/src/pages/PrivacyPage.jsx', 'backend/src/routes/auth.js']).length === 2);
+      // ★ 되돌려 — 옛 허락 목록을 그 자리에 다시 두면 넷이 **0개**로 세어진다
+      const 옛범위 = (f) => /^(frontend\/(src|public|index\.html)|backend\/src)\//.test(f);
+      보다('★ 되돌려: 옛 허락 목록은 그 넷을 코드 자리 0 으로 센다 (그래서 PASS 가 났다)',
+        넷.every((f) => [f].filter((x) => 옛범위(x) && !공지물인가(x)).length === 0));
+    }
+
     보다('★ 되돌려: 옛 봐주는 선(분해능 ≤3 이면 PASS)은 이 자리에서 PASS 를 낸다',
       (((구, ) => (구 != null && 구 <= 정상지연) ? 'PASS' : 'READ'))(3) === 'PASS');
 
@@ -292,6 +320,21 @@ const 생성물 = [
  * --name-only` 가 주는 것은 **저장소 기준 경로 그대로**라 정규식이 애초에
  * 필요 없다 — 글자를 견주면 된다. **식을 안 쓰면 식이 어긋날 일도 없다.** */
 const 공지물인가 = (f) => 생성물.includes(f);
+
+// ── ★ **「이 변화가 앱 코드에 닿는가」는 한 벌로 세운다** ── (12/3 · 되돌려가 잡았다)
+//
+// 처음에는 이 식을 `실물()` 안에 두고 **자에도 똑같이 한 벌 더 적었다.** 그랬더니
+// **실물의 축을 옛 허락 목록으로 되돌려도 자가 안 울었다** — 자가 제 사본을 보고
+// 있었으니 당연하다. [[ruler-copies-now]] 그 류를 **되돌려를 돌리다 내 손에서**
+// 다시 냈다. `a085034`(주석 걷기가 두 벌) 와 같은 꼴이다.
+//
+// 축은 **비킴 목록**이다(허락 목록이 아니다). 허락 목록은 적지 않은 경로가 생기면
+// 조용히 PASS 로 샌다 — 근호가 옛 식에서 거짓 PASS 꼴 넷을 받아냈다
+// (`index.html` · `vite.config.js` · `render.yaml` · `frontend/package.json`).
+// **모르는 새 경로의 기본값은 PASS 가 아니라 READ** 다.
+const 앱밖인가 = (f) => /^(agents\/|docs\/|README|\.github\/|scripts\/|[\w.-]+\/scripts\/)/.test(f);
+/** 창 안 파일 중 **앱 코드에 닿는 것**. 공지 산출물은 코드가 아니다 */
+const 코드자리들 = (창파일) => 창파일.filter((f) => !앱밖인가(f) && !공지물인가(f));
 
 // ─── 1. 대조 ──────────────────────────────────────────────────────────────
 function 대조() {
@@ -579,8 +622,9 @@ async function 실물() {
         // 둘 다 사람 눈에 가지만 **닫는 법이 다르다**: 코드는 조각 글자로, 공지 산출물은
         // 본문 열쇠로 잰다. 그래서 수를 **갈라** 적는다.
         // ★ 다섯을 **여기서 다시 적지 않는다** — `생성물` 배열 한 벌을 본다 (근호 FAIL ②)
-        const 앱범위 = (f) => /^(frontend\/(src|public|index\.html)|backend\/src)\//.test(f);
-        const 코드자리 = 창파일.filter((f) => 앱범위(f) && !공지물인가(f));
+        // ★ 축(비킴 목록)은 **몸통의 한 벌**을 부른다 — 여기에 또 적으면 자가
+        // 제 사본을 보게 되고, 축을 되돌려도 안 운다 (12/3 에 내가 밟았다)
+        const 코드자리 = 코드자리들(창파일);
         const 공지자리 = 창파일.filter((f) => 공지물인가(f));
         const 모집단 = `★ 모집단 — 라이브 판을 **\`build.json\`(박힌 판 ${head판})** 으로 쟀다 · `
           + (구분불가 == null ? '**구분 불가 커밋 수를 git 에서 못 셌다**'
