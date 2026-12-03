@@ -53,6 +53,19 @@ const HASH = '$2a$10$abcdefghijklmnopqrstuv';
 //
 // `findOrCreateUser` 는 내보내지 않는 손이라(라우터 안에 있다) **소스에서 그 손만**
 // 떼어 돌린다. 되돌림이면 **고친 묶음을 지우고** — 즉 「메일로 잇던 옛 꼴」로 — 돌린다.
+// ── ★ **해시는 가짜를 끼우지 않는다** ── (2026-12-03 · 정석)
+//
+// 여태 밑감에 `const bcrypt = { hash: async () => HASH }` 로 **가짜**를 끼웠다 —
+// 바퀴 12 가 느려서였다. 그런데 `oauth.js` 가 **한 벌로 묶인 자리**
+// (`src/utils/password.js`)를 부르게 바뀌자 이 흉내 판에 그 이름이 **없어서
+// 터졌고**, 자는 그걸 「계정이 안 만들어진다」로 읽었다 — 즉 화면에는
+// **「소셜 가입이 막혔다」**처럼 보였다. **거짓 FAIL 이고 고칠 자리는 자였다.**
+//
+// 새 손(scrypt)은 **39ms** 라 가짜를 끼울 까닭이 없다. 진짜를 넣으면 **이름이 또
+// 바뀌어도 같이 간다** — 베낀 판에 가짜를 끼우는 것은 두 벌을 짓는 것이다.
+//
+// ★ 그래도 이 자는 **글자를 베껴** 판을 짓는다(라우터 전체를 돌리면 포트를 연다).
+// 그래서 밑감에 없는 이름이 생기면 **그렇게 말하게** 했다 — 아래 `require` 쪽.
 function 손만들기() {
   const full = path.join(__dirname, '../src/routes/oauth.js');
   let src = fs.readFileSync(full, 'utf-8');
@@ -70,9 +83,9 @@ function 손만들기() {
   // 그 손이 쓰는 것만 추려 넣는다 — 라우터 전체를 돌리면 포트를 열려고 한다
   const 밑감 = `
 const db = require(${JSON.stringify(path.join(__dirname, '../src/db.js'))});
-const bcrypt = { hash: async () => '${HASH}' };
+// 해시는 진짜 손을 넣는다 (까닭은 손만들기 위 주석에 적었다 · 2026-12-03)
+const 비번 = require(${JSON.stringify(path.join(__dirname, '../src/utils/password.js'))});
 const crypto = require('crypto');
-const BCRYPT_ROUNDS = 4;
 const { socialNickname } = require(${JSON.stringify(path.join(__dirname, '../src/utils/nickname.js'))});
 ${머리.includes('MAIL_UNTRUSTED') ? 머리.slice(머리.indexOf('const MAIL_UNTRUSTED')).split('\n')[0] : "const MAIL_UNTRUSTED = new Set();"}
 ${몸통}
@@ -81,7 +94,21 @@ module.exports = { findOrCreateUser, MAIL_UNTRUSTED };
   const 흉내 = path.join(__dirname, `.sociallink-${process.pid}.cjs`);
   fs.writeFileSync(흉내, 밑감, 'utf-8');
   process.on('exit', () => { try { fs.unlinkSync(흉내); } catch { /* 없어도 된다 */ } });
-  return require(흉내);
+  // ── ★ **흉내 판에 없는 이름이 생기면 그렇게 말한다** ── (2026-12-03 · 정석)
+  //
+  // 이 자는 `oauth.js` 의 **글자를 베껴** 작은 판을 짓는다. 그래서 그 파일이 새
+  // 이름을 쓰기 시작하면 **여기만 모른다** — 12/3 에 `비번` 이 그랬고, 터진 자리가
+  // `findOrCreateUser` 안이라 자는 **「계정이 안 만들어진다」**로 읽었다.
+  // 「소셜 가입이 막혔다」로 보이는 **거짓 FAIL** 이고, 고칠 자리는 자였다.
+  try {
+    return require(흉내);
+  } catch (e) {
+    if (e instanceof ReferenceError) {
+      throw new Error('흉내 판에 없는 이름이 있다 — `oauth.js` 가 새 꾸러미를 쓰기 '
+        + '시작했고 `손만들기()` 의 밑감에 그것을 넣어야 한다: ' + e.message);
+    }
+    throw e;
+  }
 }
 
 (async () => {

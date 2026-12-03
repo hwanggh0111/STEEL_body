@@ -141,8 +141,21 @@ async function 로그인(ip, password) {
   ok('늦추는 상한이 있다 (사람을 무한히 기다리게 하지 않는다)',
     LOGIN_LOCK.slowMaxMs > 0 && LOGIN_LOCK.slowMaxMs <= 5000, true);
 
-  // 늦추기는 **틀린 답에만** 붙는다 — 맞는 비밀번호 길에는 그 줄이 없다
-  const 실패줄 = src.slice(src.indexOf('if (!user || !(await bcrypt.compare'), src.indexOf('db.clearLoginFail(acctKey)'));
+  // ── ★ **실패 갈래를 꼴이 아니라 뜻으로 찾는다** ── (2026-12-03 · 정석)
+  //
+  // 여태 `src.indexOf('if (!user || !(await bcrypt.compare')` 로 **그 한 줄의 글자**를
+  // 찾았다. 비밀번호 견주기를 **한 벌로 묶는 자리**(`utils/password.js`)로 옮기자
+  // 그 글자가 사라져 `indexOf` 가 `-1` 을 주고, `slice(-1, …)` 이 **엉뚱한 창**을
+  // 잘라 「늦추는 줄이 없다」는 **거짓 FAIL** 이 났다.
+  //
+  // 실패 갈래의 **뜻**은 「실패를 세는 자리」다 — `recordLoginFail(pairKey` 가 그것이고,
+  // 그 이름은 꼴이 아니라 하는 일이다. 못 찾으면 **통과가 아니라 FAIL** 로 떨어뜨린다
+  // (`-1` 을 그대로 `slice` 에 먹이면 조용히 엉뚱한 창이 된다).
+  const 실패머리 = src.indexOf('db.recordLoginFail(pairKey');
+  const 실패꼬리 = src.indexOf('db.clearLoginFail(acctKey)');
+  ok('실패 갈래의 범위를 잡았다 (못 잡으면 아래는 통과가 아니다)',
+    실패머리 >= 0 && 실패꼬리 > 실패머리, true);
+  const 실패줄 = 실패머리 >= 0 && 실패꼬리 > 실패머리 ? src.slice(실패머리, 실패꼬리) : '';
   ok('★ 늦추는 줄이 틀린 답 쪽에만 있다', [
     /잠깐쉰다\(slowMsFor/.test(실패줄),
     /잠깐쉰다\(slowMsFor/.test(src.slice(src.indexOf('db.clearLoginFail(acctKey)'))),

@@ -93,7 +93,7 @@ for (let i = 가입시작; i < 가입끝; i += 1) {
   const l = auth[i];
   if (/^\s*(\/\/|\*)/.test(l)) continue;                      // 주석은 안 센다
   if (번호줄 < 0 && /\bcheckCode\s*\(/.test(l)) 번호줄 = i;    // **그 손을 부르는** 자리
-  if (해시줄 < 0 && /bcrypt\.hash\(password/.test(l)) 해시줄 = i;
+  if (해시줄 < 0 && /비번\.해시하기\(password/.test(l)) 해시줄 = i;
 }
 if (되돌려 && 번호줄 >= 0 && 해시줄 >= 0) { const t = 번호줄; 번호줄 = 해시줄 + 1; 해시줄 = t; }
 ok('가입 길에서 번호 보는 자리를 찾았다', 번호줄 >= 0, true);
@@ -104,11 +104,17 @@ if (번호줄 >= 0 && 해시줄 >= 0) console.log('       번호 ' + (번호줄 
 // ── ④ 소셜 무작위 비번 해시가 계정 만들 때만인가 ──────────────────────────
 console.log('\n── ④ 소셜 무작위 비번 해시 ──');
 const oauth = fs.readFileSync(OAUTH, 'utf8').split(/\r?\n/);
-const 소셜해시 = oauth.findIndex((l) => /bcrypt\.hash\(require\('crypto'\)/.test(l));
+const 소셜해시 = oauth.findIndex((l) => /비번\.해시하기\(require\('crypto'\)/.test(l));
 ok('소셜 무작위 비번 해시 자리를 찾았다', 소셜해시 >= 0, true);
-// 그 위 세 줄 안에 `if (!user)` 가 있어야 한다 — **계정을 만들 때만** 지나는 자리다
-const 위세줄 = oauth.slice(Math.max(0, 소셜해시 - 3), 소셜해시).join('\n');
-ok('★ **계정을 만들 때만** 지난다 (`if (!user)` 안이다)', /if\s*\(!user\)/.test(위세줄), true);
+// ── ★ **못 찾았는데 통과하던 자리** ── (2026-12-03 · 정석이 제 고침으로 밟았다)
+//
+// `소셜해시` 가 `-1` 이면 `slice(Math.max(0,-4), -1)` 이 **파일 거의 전체**를 잘라서
+// `if (!user)` 가 어딘가에서 걸렸고 **「계정을 만들 때만 지난다」가 거짓 통과**했다.
+// 내가 그 줄의 꼴을 바꾸자 바로 드러났다 — **자리를 못 찾으면 그 뒤 판정은 통과가
+// 아니라 FAIL 이다.** 「0건은 통과가 아니다」와 같은 꼴이다.
+const 위세줄 = 소셜해시 >= 0 ? oauth.slice(Math.max(0, 소셜해시 - 4), 소셜해시).join('\n') : '';
+ok('★ **계정을 만들 때만** 지난다 (`if (!user)` 안이다)',
+  소셜해시 >= 0 && /if\s*\(!user\)/.test(위세줄), true);
 
 // ── ⑤ 한 자리에서만 오는가 ────────────────────────────────────────────────
 console.log('\n── ⑤ 바퀴 수가 한 자리에서만 오는가 ──');
@@ -132,6 +138,75 @@ let 읽은파일 = 0;
 // 그 자리가 생기면 비밀번호가 약해지는데 아무도 모른다
 ok('모집단 — 서버 파일을 몇 개 읽었나', 읽은파일 > 20, true);
 ok('★ 바퀴 수를 손으로 적은 자리가 없다', 박힌곳, []);
+
+// ── ⑥ **scrypt 로 옮긴 뒤 지켜야 하는 것** ── (2026-12-03 · 정석 · 벼림이 재서 넘겼다)
+//
+// `bcryptjs` 는 순수 자바스크립트라 `await` 로 불러도 **이벤트 루프를 민다**(바퀴 12 에서
+// 최대 83ms · 로그인이 도는 동안 `/api/health` 가 1.9ms → 190ms · 100배). `crypto.scrypt`
+// 는 node 기본 손이라 **스레드풀에서 돌고** `node-gyp` 가 없다 — 위 ② 가 적어둔
+// 「고칠 자리는 손이다 · 그런데 `node-gyp` 가 Render 빌드를 깬다」의 **셋째 길**이다.
+//
+// ★ **이 칸의 과녁은 「빠르다」가 아니라 「사람이 못 들어오는 꼴이 안 생겼나」다.**
+console.log('\n── ⑥ scrypt 로 옮긴 뒤 지켜야 하는 것 ──');
+const PW = path.join(ROOT, 'backend', 'src', 'utils', 'password.js');
+ok('한 벌로 묶은 자리가 있다 (`utils/password.js`)', fs.existsSync(PW), true);
+const pw = fs.existsSync(PW) ? fs.readFileSync(PW, 'utf8') : '';
+ok("★ **옛 해시(`$2…`)를 견주는 길이 남아 있다**", /bcrypt\.compare/.test(pw) && /startsWith\('\$2'\)/.test(pw), true);
+ok('  새 해시는 scrypt 로 짓는다', /crypto\.scrypt\(/.test(pw), true);
+ok('  견주기를 **상수시간**으로 한다', /timingSafeEqual/.test(pw), true);
+ok('  깃발(`N·r·p`)을 해시 글자 안에 적는다 — 나중에 올려도 옛 해시가 산다',
+  /N=\$\{/.test(pw) && /뜯기/.test(pw), true);
+const N = Number(/N:\s*(\d+)/.exec(pw) ? /N:\s*(\d+)/.exec(pw)[1] : NaN);
+ok('  scrypt `N` 을 읽었다', Number.isInteger(N), true);
+ok('★ `N` 이 16384 보다 작지 않다 (약해지는 쪽으로 못 내린다)', N >= 16384, true);
+
+// ★ **꾸러미를 지우면 이미 가입한 사람이 영영 못 들어온다** — 옛 해시 견주기가 그 안에 있다
+const 짐 = JSON.parse(fs.readFileSync(path.join(ROOT, 'backend', 'package.json'), 'utf8'));
+ok('★ **`bcryptjs` 꾸러미가 그대로 있다** (지우면 옛 사용자가 못 들어온다)',
+  !!(짐.dependencies || {}).bcryptjs, true);
+
+// ★ **맞은 자리에서만** 이사한다 — 틀린 쪽에서 다시 해시하면 비용이 두 배다
+ok('★ 맞았을 때만 다시 해시한다 (`다시해시할까: 맞나`)', /다시해시할까:\s*맞나/.test(pw), true);
+const 로그인글 = auth.join('\n');
+ok('★ 로그인 길에 **점진 이사**가 있다',
+  /다시해시할까/.test(로그인글) && /updateUserPassword/.test(로그인글), true);
+ok('★ 이사가 실패해도 로그인을 막지 않는다 (`try`/`catch` 로 감쌌다)',
+  /try \{[\s\S]{0,400}?해시하기\(password\)[\s\S]{0,400}?catch/.test(로그인글), true);
+
+// ★ 여태 **세 곳**에 박혀 있던 `startsWith('$2')` 가 **새 꼴을 거절**했다 — 가입이 500 으로 막힌다
+// ★ **주석은 안 센다** (2026-12-03 · 이 자가 바로 거짓 FAIL 을 냈다).
+// 고친 자리에 「`startsWith('$2')` 가 여기 박혀 있었다」고 **까닭을 적었더니 이 자가
+// 그 주석을 코드로 세서 FAIL 을 유지**했다. 글자를 바꿔 자를 피하는 것은 알리바이다 —
+// 자가 **코드만** 보게 한다. `check-census`·`check-cssvar` 와 같은 손이다
+const 길들 = ['auth.js', 'oauth.js'].map((f) => path.join(ROOT, 'backend', 'src', 'routes', f));
+const 코드만 = (f) => fs.readFileSync(f, 'utf8').split(/\r?\n/)
+  .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
+const 박힌안전장치 = 길들.filter((f) => /startsWith\('\$2'\)/.test(코드만(f)))
+  .map((f) => path.relative(ROOT, f).replace(/\\/g, '/'));
+ok("★ 길에 `startsWith('$2')` 가 남아 있지 않다 (새 꼴을 거절해 가입이 막힌다)", 박힌안전장치, []);
+
+// ★ 해시를 만지는 자리가 **한 벌로** 모였나 — 길에서 `bcrypt.` 를 직접 부르면 안 된다
+const 직접부름 = [];
+let 읽은파일2 = 0;
+const 훑2 = (d) => {
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const q = path.join(d, e.name);
+    if (e.isDirectory()) { if (e.name !== 'node_modules') 훑2(q); continue; }
+    if (!/\.js$/.test(e.name) || q === PW) continue;
+    읽은파일2 += 1;
+    const 글 = fs.readFileSync(q, 'utf8');
+    for (const l of 글.split(/\r?\n/)) {
+      if (/^\s*(\/\/|\*)/.test(l)) continue;                  // 주석은 안 센다
+      if (/bcrypt\.(hash|compare)\(/.test(l)) {
+        직접부름.push(path.relative(ROOT, q).replace(/\\/g, '/')); break;
+      }
+    }
+  }
+};
+훑2(path.join(ROOT, 'backend', 'src'));
+// ★ 모집단 — 아래 「0건」은 읽은 것이 있을 때만 뜻이 있다
+ok('모집단 — 서버 파일을 몇 개 읽었나 (한 벌 훑기)', 읽은파일2 > 20, true);
+ok('★ 해시를 만지는 자리가 **한 벌로** 모였다 (길에서 `bcrypt.` 직접 부름 0)', 직접부름, []);
 
 console.log(bad === 0 ? '\n모두 통과' : `\n${bad}건 FAIL`);
 process.exit(bad === 0 ? 0 : 1);

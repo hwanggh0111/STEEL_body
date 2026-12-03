@@ -26,9 +26,10 @@ const router = require('express').Router();
 // 없는 자리라 더 그렇다.
 let _axios = null;
 const axios = () => (_axios || (_axios = require('axios')));
-const bcrypt = require('bcryptjs');
+// 소셜 가입이 짓는 무작위 비번도 **한 벌로 묶인 자리**를 부른다 (`utils/password.js`)
+const 비번 = require('../utils/password');
 const db = require('../db');
-const { BCRYPT_ROUNDS } = require('../config/security');
+
 const { socialNickname } = require('../utils/nickname');
 const { issueTokens } = require('../utils/tokens');
 // 번호 확인은 가입 쪽에 한 벌만 있다 — 여기에 또 적으면 한쪽만 고치는 날이 온다
@@ -176,7 +177,9 @@ async function findOrCreateUser(email, rawNickname, provider, opts = {}) {
   }
   const created = !user;
   if (!user) {
-    const randomPw = await bcrypt.hash(require('crypto').randomBytes(32).toString('hex'), BCRYPT_ROUNDS);
+    // **가입 때 한 번만** 해시한다(그 선은 그대로다 — `config/security.js`).
+    // 이 값은 아무도 모르는 48바이트 난수라 사람이 이것으로 로그인할 일이 없다
+    const randomPw = await 비번.해시하기(require('crypto').randomBytes(32).toString('hex'));
     const username = provider + '_' + crypto.randomBytes(4).toString('hex');
     // **만들면서 관리자가 되지 않게** 한다 (2026-11-26) — 못 믿는 길로 들어온
     // 메일은 그 주소의 주인이 맞다는 보장이 없다. 아래 승격 자리도 같은 깃발을 본다

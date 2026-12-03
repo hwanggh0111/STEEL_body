@@ -158,7 +158,16 @@ ok('있는 계정인지 보기 전에 잠금을 본다',
   loginRoute.indexOf('db.loginLockLeft') < loginRoute.indexOf('db.findUserByEmail(email)'), true);
 // bcrypt 는 한 번에 0.2초를 쓴다. 잠긴 뒤에도 맞춰보고 막으면 답은 못 얻어도 CPU 는 태운다
 ok('잠긴 뒤에는 비밀번호를 맞춰보지 않는다',
-  loginRoute.indexOf('db.loginLockLeft') < loginRoute.indexOf('bcrypt.compare'), true);
+  // ★ **해시를 부르는 자리를 뜻으로 찾는다** (2026-12-03 · 정석). 여태 `'bcrypt.compare'`
+  // 글자를 봤는데, 견주기를 한 벌로 묶자(`utils/password.js`) 그 글자가 사라져
+  // `indexOf` 가 `-1` 을 주고 **「잠금이 해시 뒤에 있다」는 거짓 FAIL** 이 났다.
+  // 이름이 또 바뀌어도 서게 **둘 중 아무거나**를 찾고, 못 찾으면 FAIL 이다
+  (() => {
+    const 잠금 = loginRoute.indexOf('db.loginLockLeft');
+    const 해시 = [/비번\.견주기\(/, /bcrypt\.compare\(/]
+      .map((re) => loginRoute.search(re)).filter((i) => i >= 0);
+    return 잠금 >= 0 && 해시.length > 0 && 잠금 < Math.min(...해시);
+  })(), true);
 ok('계정별과 IP별 두 자리에 같이 센다',
   loginRoute.includes("db.recordLoginFail(acctKey") && loginRoute.includes("db.recordLoginFail(ipKey"), true);
 ok('성공해도 IP 카운터는 안 지운다',

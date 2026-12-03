@@ -1,8 +1,11 @@
 const router = require('express').Router();
-const bcrypt = require('bcryptjs');
+// 비밀번호 해시는 **한 벌로 묶인 자리**를 부른다 (`utils/password.js`) —
+// 여태 이 파일에서 `bcrypt.` 를 여섯 번 직접 불렀다. ★ `bcryptjs` 꾸러미를 지우면
+// **이미 가입한 사람(`$2…`)이 영영 못 들어온다** — 그 견주기는 모듈 안에 있다
+const 비번 = require('../utils/password');
 const crypto = require('crypto');
 const db     = require('../db');
-const { BCRYPT_ROUNDS, LOGIN_LOCK, CODE_SEND, PW_MIN, PW_MAX } = require('../config/security');
+const { LOGIN_LOCK, CODE_SEND, PW_MIN, PW_MAX } = require('../config/security');
 
 // 닉네임(이름)의 글자 수. **이름을 준다** (2026-10-31) — `30` 이 두 자리에
 // 생글자로 박혀 있었고(가입 · 이름 바꾸기), **화면 둘이 서로 다른 선을 들고 있었다**:
@@ -465,8 +468,10 @@ router.post('/register', async (req, res) => {
   const bad = checkCode(email, code);
   if (bad) return res.status(bad.status).json({ error: bad.error });
 
-  const hashed = await bcrypt.hash(password, BCRYPT_ROUNDS);
-  if (!hashed || !hashed.startsWith('$2')) {
+  // ★ `startsWith('$2')` 가 여기 글자로 박혀 있었다 — **새 꼴을 거절해 가입이 500 으로
+  // 막히는 자리**다. 꼴을 아는 손(`쓸만한가`)에 묶었다 (12/3)
+  const hashed = await 비번.해시하기(password);
+  if (!비번.쓸만한가(hashed)) {
     return res.status(500).json({ error: '서버 오류가 발생했어요. 다시 시도해주세요' });
   }
 
@@ -537,7 +542,10 @@ router.post('/login', async (req, res) => {
   // 「틀렸어요」를 듣고 실패가 쌓여 잠겼다. 메일로 먼저 찾고 없으면 아이디로 찾는다
   const user = (email.includes('@') && db.findUserByEmail(email)) || db.findUserByUsername(email);
 
-  if (!user || !(await bcrypt.compare(password, user.password))) {
+  // 꼴을 보고 갈라 견준다 — 옛 `$2…` 는 `bcryptjs`, 새 꼴은 `scrypt`
+  const 견준것 = user ? await 비번.견주기(password, user.password)
+    : { 맞나: false, 다시해시할까: false };
+  if (!user || !견준것.맞나) {
     // 세 자리에 센다 — **계정+주소**(잠근다) · **주소**(잠근다) · **계정 전체**(늦춘다).
     // 하나만으로는 못 잡는 것이 있다: 주소를 바꾸는 쪽 · 계정을 바꾸는 쪽 · 남을 쫓아내는 쪽
     db.recordLoginFail(pairKey, LOGIN_WINDOW, LOGIN_MAX_PER_PAIR, LOGIN_LOCK_TIME);
@@ -575,6 +583,26 @@ router.post('/login', async (req, res) => {
   //
   // 까닭 코드 · 글자는 **미들웨어와 같은 꼴**로 돌려준다 — 화면이 이미 그 꼴을 읽는다.
   // **지우기 예약(`deleting_at`)은 여기서 막지 않는다** — 이 길은 되살리는 길이다(아래).
+  // ── ★ **점진 이사** ── (2026-12-03 · 정석)
+  //
+  // 비밀번호가 **맞은 그 자리**에서만 새 꼴로 다시 해시한다. 원문이 없으니 한 번에
+  // 바꾸는 길은 없고, 여기가 **원문을 아는 유일한 자리**다. 틀린 쪽에서는 안 한다
+  // (비용만 두 배가 된다 — 모듈이 `다시해시할까` 로 가른다).
+  //
+  // ★ **이사가 실패해도 로그인을 막지 않는다.** 옛 해시는 그대로 멀쩡하니 다음
+  // 로그인에서 또 시도하면 된다 — 여기서 던지면 **들어갈 수 있는 사람을 막는다.**
+  if (견준것.다시해시할까) {
+    try {
+      const 새해시 = await 비번.해시하기(password);
+      if (비번.쓸만한가(새해시)) {
+        db.updateUserPassword(user.id, 새해시);
+        addLog('password_rehash', `Password rehashed to scrypt: id=${user.id}`);
+      }
+    } catch (e) {
+      addLog('password_rehash_fail', `Rehash failed (login continues): id=${user.id} ${e.message}`);
+    }
+  }
+
   if (user.role === 'blocked') {
     addLog('login_blocked', `Blocked account login refused: ${maskId(email)}`);
     return res.status(403).json({ code: 'blocked', error: '차단된 계정이에요. 고객센터로 알려주세요' });
@@ -824,7 +852,7 @@ router.post('/delete', require('../middleware/auth'), async (req, res) => {
     if (!password || typeof password !== 'string') {
       return res.status(400).json({ error: '비밀번호를 입력해주세요', need: 'password' });
     }
-    if (!(await bcrypt.compare(password, user.password))) {
+    if (!(await 비번.견주기(password, user.password)).맞나) {
       addLog('account_delete_fail', `Delete password mismatch: ${user.email} (id=${user.id})`);
       return res.status(401).json({ error: '비밀번호가 틀렸어요', need: 'password' });
     }
@@ -970,8 +998,8 @@ router.post('/reset-password', async (req, res) => {
   db.clearVerifyCode(email);
 
   if (user) {
-    const hashed = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
-    if (!hashed || !hashed.startsWith('$2')) {
+    const hashed = await 비번.해시하기(newPassword);
+    if (!비번.쓸만한가(hashed)) {
       return res.status(500).json({ error: '서버 오류. 다시 시도해주세요' });
     }
     db.updateUserPassword(user.id, hashed);
@@ -999,10 +1027,11 @@ router.put('/password', require('../middleware/auth'), async (req, res) => {
   if (badNew) return res.status(400).json({ error: badNew });
   const user = db.findUserById(req.userId);
   if (!user) return res.status(404).json({ error: '사용자를 찾을 수 없어요' });
-  const valid = await bcrypt.compare(currentPassword, user.password);
+  const valid = (await 비번.견주기(currentPassword, user.password)).맞나;
   if (!valid) return res.status(401).json({ error: '현재 비밀번호가 틀렸어요' });
-  const hashed = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
-  if (!hashed || !hashed.startsWith('$2')) {
+  // 여기는 **곧 새 꼴로 덮어쓰므로** 따로 이사하지 않는다 — 아래 한 줄이 그 일이다
+  const hashed = await 비번.해시하기(newPassword);
+  if (!비번.쓸만한가(hashed)) {
     return res.status(500).json({ error: '서버 오류. 다시 시도해주세요' });
   }
   // 비밀번호 변경 + 모든 refresh token 무효화

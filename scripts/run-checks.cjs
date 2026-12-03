@@ -42,6 +42,9 @@ const SKIP = {
   'check-loginblock.cjs': '**진짜 서버를 띄운다** — 포트를 쓰므로 따로 돌린다 (`npm run loginblock`)',
   'check-socialblock.cjs': '**진짜 서버를 띄운다** · 제공자를 가짜로 끼운다 — 따로 돌린다 (`npm run socialblock`)',
   'check-csrfhttp.cjs': '**진짜 서버를 띄운다** — 포트를 쓰므로 따로 돌린다 (`npm run csrfhttp`)',
+  // 2026-12-03 · 정석 — 비밀번호 해시 이사가 **사람을 막지 않는가**. 진짜 HTTP 로
+  // 깔아야 「옛 `$2…` 해시를 들고 있는 사람이 실제로 로그인되는가」를 볼 수 있다
+  'check-pwmigrate.cjs': '**진짜 서버를 띄운다** — 포트를 쓰므로 따로 돌린다 (`npm run pwmigrate`)',
   // 2026-12-01 · 정석 — 이 자는 **포트 4323 에 배포판 꼴로 서버를 띄운다.** 넣기 전에는
   // `npm run check` 에서도 돌고 `npm run apis` 에서도 돌아 **두 번** 떴다.
   // 아래 `따로도는것` 에 걸리므로 묶음 끝에서 「안 돌았다」고 이름이 찍힌다 —
