@@ -71,7 +71,14 @@ if (되돌림) {
   치울것.push(쓸db);
   console.log('── 되돌려: 서버 견주기를 글자 그대로 — 아래에 FAIL 이 있어야 한다 ──');
 }
+// ── ★ **치우는 손은 `db.js` 보다 뒤에 걸어야 한다** ── (2026-12-03 · 벼림)
+//
+// 나가는 길의 손은 **등록한 순서대로** 돈다. `db.js` 의 `_flushImmediate()` 가
+// 안 쓴 것을 쏟으면서 **지운 파일을 되살린다** — 그래서 지우는 줄이 db 보다
+// 먼저 걸려 있으면 「지웠는데 남는다」가 된다. 돌려서 쟀다: 임시 자리에 이 자가
+// 남긴 것이 쌓여 있었다. 공용 손(`_tmpdb.cjs`)이 바로 이 차례를 맞춘다.
 const db = require(쓸db);
+require('./_tmpdb.cjs')(DB);
 
 const 세팅 = (patch) => Object.assign({ seat: null, foot: null, grip: null, note: null }, patch);
 

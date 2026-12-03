@@ -241,7 +241,14 @@ async function run() {
     console.log('FAIL 검사가 도중에 터졌다 -> ' + err.message);
   } finally {
     server.close();
-    for (const f of [TMP_LOG, TMP_LOG + '.1', process.env.DB_FILE]) {
+    // ── ★ **치우는 손은 `db.js` 보다 뒤에 걸어야 한다** ── (2026-12-03 · 벼림)
+    //
+    // 나가는 길의 손은 **등록한 순서대로** 돈다. `db.js` 의 `_flushImmediate()` 가
+    // 안 쓴 것을 쏟으면서 **지운 파일을 되살린다** — 그래서 지우는 줄이 db 보다
+    // 먼저 걸려 있으면 「지웠는데 남는다」가 된다. 돌려서 쟀다: 임시 자리에 이 자가
+    // 남긴 것이 쌓여 있었다. 공용 손(`_tmpdb.cjs`)이 바로 이 차례를 맞춘다.
+    require('./_tmpdb.cjs')(process.env.DB_FILE);
+    for (const f of [TMP_LOG, TMP_LOG + '.1']) {
       try { fs.unlinkSync(f); } catch (e) { /* 이미 없으면 그만 */ }
     }
     console.log('');

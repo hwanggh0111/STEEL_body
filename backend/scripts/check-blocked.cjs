@@ -54,7 +54,18 @@ fs.writeFileSync(TMP, JSON.stringify({
 
 const jwt = require('jsonwebtoken');
 const auth = require('../src/middleware/auth');
+// ── ★ **치우는 손은 `db.js` 보다 뒤에 걸어야 한다** ── (2026-12-03 · 벼림)
+//
+// 나가는 길의 손은 **등록한 순서대로** 돈다. `db.js` 의 `_flushImmediate()` 가
+// 안 쓴 것을 쏟으면서 **지운 파일을 되살린다** — 그래서 지우는 줄이 db 보다
+// 먼저 걸려 있으면 「지웠는데 남는다」가 된다. 돌려서 쟀다: 임시 자리에 이 자가
+// 남긴 것이 쌓여 있었다. 공용 손(`_tmpdb.cjs`)이 바로 이 차례를 맞춘다.
 const db = require('../src/db');
+// ★ `판은두기` — 이 자는 **정지된 사람을 미리 깔아두고** db 를 들인다. 공용 손은
+// 걸릴 때 「지난 판이 남긴 것」을 먼저 걷는데, 그러면 **깔아둔 판이 그 자리에서**
+// 지워져 정지가 안 걸리고 401 이 온다(고치다가 내가 그렇게 깼다 — FAIL 10건).
+// 나가는 길의 비질은 그대로다.
+const 치운다 = require('./_tmpdb.cjs')(TMP, { 판은두기: true });
 
 let bad = 0;
 const ok = (name, got, want) => {
@@ -230,7 +241,7 @@ for (const f of ['components/AccountBlocked.jsx', 'components/HackingSecurityPan
 ok('  별표를 직접 쪼개는 자리가 남아 있지 않다',
   /split\('\*\*'\)/.test(read('frontend/src/components/AiAdminPanel.jsx')), false);
 
-try { fs.unlinkSync(TMP); } catch { /* 지워져 있으면 그만 */ }
+치운다();
 
 console.log('');
 console.log(bad === 0 ? '모두 통과' : bad + '건 FAIL');

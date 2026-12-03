@@ -28,7 +28,6 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || 'check-lockpair-secret-012345
 process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'check-lockpair-refresh-0123456789abc';
 process.env.DB_FILE = path.join(os.tmpdir(), `check-lockpair-${process.pid}.json`);
 fs.writeFileSync(process.env.DB_FILE, JSON.stringify({ users: [], _nextId: {} }), 'utf-8');
-process.on('exit', () => { try { fs.unlinkSync(process.env.DB_FILE); } catch { /* 이미 없다 */ } });
 
 let bad = 0;
 const ok = (name, got, want) => {
@@ -57,6 +56,16 @@ if (process.argv.includes('--되돌려')) {
 
 const bcrypt = require('bcryptjs');
 const db = require('../src/db');
+// ── ★ **치우는 손은 `db.js` 보다 뒤에 걸어야 한다** ── (2026-12-03 · 벼림)
+//
+// 여기는 제 손으로 `process.on('exit')` 를 걸고 있었는데 그 자리가 **`db.js` 를
+// 들이기 전**이었다. 나가는 길의 손은 **등록한 순서대로** 돌아서, `db.js` 의
+// `_flushImmediate()` 가 **내가 지운 파일을 그 다음에 되살린다.**
+//
+// 돌려서 쟀다 — 임시 자리에 이 자가 남긴 것이 **백 개가 넘게** 쌓여 있었다.
+// 「지우는 줄이 있다」가 「지워진다」가 아니다. 공용 손(`_tmpdb.cjs`)은 바로 이
+// 차례를 맞추려고 만든 것이고, 그 까닭이 그 파일 머리글에 적혀 있다.
+require('./_tmpdb.cjs')(process.env.DB_FILE);
 const { LOGIN_LOCK } = require('../src/config/security');
 const router = require(srcPath);
 
