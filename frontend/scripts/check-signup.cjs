@@ -91,9 +91,21 @@ if (register) {
   const dupAt = body.indexOf('findUserByEmail');
   const codeAt = body.indexOf('checkCode(email, code)');
   ok('  이미 가입된 메일을 번호보다 먼저 본다', dupAt > -1 && codeAt > -1 && dupAt < codeAt, true);
-  // 번호가 bcrypt 앞에 있는 까닭은 그대로다 — 틀린 번호마다 해시 비용을 치르지 않는다
-  const hashAt = body.indexOf('bcrypt.hash');
-  ok('  번호는 여전히 bcrypt 앞이다', codeAt > -1 && hashAt > -1 && codeAt < hashAt, true);
+  // ── ★ **해시 부르는 자리를 꼴이 아니라 뜻으로 찾는다** ── (2026-12-03 · 정석)
+  //
+  // 여태 `body.indexOf('bcrypt.hash')` 로 **그 글자**를 찾았다. 비밀번호 해시를
+  // **한 벌로 묶는 자리**(`utils/password.js`)로 옮기자 그 글자가 사라져 `-1` 이 되고
+  // **「번호가 해시 뒤에 있다」는 거짓 FAIL** 이 났다. **순서는 안 뒤집혔다** —
+  // 재서 확인했다(`findUserByEmail` 463 → `checkCode` 468 → `해시하기` 473).
+  //
+  // 이름이 또 바뀌어도 서게 **아는 꼴 전부**를 찾고, **하나도 못 찾으면 FAIL** 이다
+  // (`-1` 을 그대로 비교에 먹이면 조용히 엉뚱한 답이 된다). 오늘 같은 꼴을 자 넷에서
+  // 봤다 — `check-sociallink` · `check-lockpair` · `check-security` · 여기.
+  const 해시자리 = [/비번\.해시하기\(/, /bcrypt\.hash\(/]
+    .map((re) => body.search(re)).filter((i) => i > -1);
+  ok('  해시 만드는 자리를 찾았다 (못 찾으면 아래는 통과가 아니다)', 해시자리.length > 0, true);
+  ok('  번호는 여전히 해시 앞이다 (틀린 번호마다 해시 비용을 안 치른다)',
+    codeAt > -1 && 해시자리.length > 0 && codeAt < Math.min(...해시자리), true);
 }
 
 

@@ -49,6 +49,13 @@ const TYPES = {
   password_change:        { label: '비밀번호 변경', tone: 'info' },
   password_reset:         { label: '비밀번호 재설정', tone: 'warn' },
   password_reset_unknown: { label: '없는 계정에 재설정 시도', tone: 'warn' },
+  // 2026-12-03 · 정석 — 비밀번호 해시를 `crypto.scrypt` 로 옮기면서 생긴 종류다.
+  // 로그인이 성공한 자리에서 **옛 `$2…` 를 새 꼴로 다시 해시**한다(점진 이사).
+  // ★ 이사는 **정상 흐름**이라 `muted` 다 — 쓰던 사람이 한 번씩 지나며 0 으로 줄어든다.
+  // 실패 쪽은 **로그인을 안 막지만**(옛 해시가 멀쩡하다) 그 수가 **안 줄면** 이사가
+  // 매번 실패하는 뜻이라 눈에 보여야 한다 — 그래서 `warn` 이다
+  password_rehash:        { label: '비밀번호 해시 이사', tone: 'muted' },
+  password_rehash_fail:   { label: '해시 이사 실패', tone: 'warn' },
   username_change:        { label: '아이디 변경', tone: 'info' },
   system:                 { label: '시스템', tone: 'muted' },
   // ── 계정을 지우는 일 ── (30일 유예)
@@ -101,6 +108,13 @@ const WATCH = [
   { key: 'login_blocked', label: '로그인 차단', types: ['login_blocked'], tone: 'danger' },
   { key: 'reset', label: '비밀번호 재설정', types: ['password_reset', 'password_reset_unknown'], tone: 'warn' },
   { key: 'register', label: '가입', types: ['register'], tone: 'info' },
+  // 2026-12-03 · 정석 — 비밀번호 해시를 `crypto.scrypt` 로 옮기면서 생긴 종류다.
+  // 로그인이 성공한 자리에서 **옛 `$2…` 를 새 꼴로 다시 해시**한다(점진 이사).
+  // ★ `info` 로 둔다 — **정상 흐름**이고, 쓰던 사람이 한 번씩 지나며 0 으로 줄어든다.
+  // 실패 쪽은 로그인을 **안 막으니**(옛 해시는 멀쩡하다) 그것도 위험이 아니다.
+  // 다만 그 수가 **안 줄면** 이사가 매번 실패하는 뜻이라 눈에 보여야 한다
+  { key: 'rehash', label: '비밀번호 해시 이사', types: ['password_rehash'], tone: 'info' },
+  { key: 'rehash_fail', label: '해시 이사 실패', types: ['password_rehash_fail'], tone: 'warn' },
   // 이것이 0 이 아니면 **토큰이 샜을 수 있다는 뜻**이다. 세는 자리에 둔다
   { key: 'reuse', label: '쓴 토큰 재사용', types: ['refresh_reuse'], tone: 'danger' },
 ];
