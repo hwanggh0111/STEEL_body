@@ -27,6 +27,7 @@
 // 아무 말 없이 되돌리면 적은 것이 그냥 사라진 것으로 보인다.
 const fs = require('fs');
 const path = require('path');
+const { 창, 창잡기 } = require('../../scripts/lib/window.cjs');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 // ESM 을 그대로 불러 **돌려본다** — 다른 검사들과 같은 손이다 (check-parts 등)
@@ -276,7 +277,8 @@ console.log('── 가름선이 소셜 단추와 함께 서나 ──');
   const sig = socialSrc.match(/export default function SocialLoginButtons\(\{[^}]*\}/);
   ok('부품이 가름선을 받는다',
     sig ? /\bbefore\b/.test(sig[0]) && /\bafter\b/.test(sig[0]) : null, true);
-  const body = socialSrc.slice(socialSrc.lastIndexOf('  return ('));
+  // ★ 한 벌로 잡는다 — 못 찾으면 `slice(-1)` 이 **맨 끝 한 글자**가 되어 조용히 false 다
+  const body = 창잡기(ok, '소셜 단추 묶음의 `return (`', socialSrc, /\n {2}return \(/, null);
   ok('  받아서 그린다', /\{before\}/.test(body) && /\{after\}/.test(body), true);
   // 묶음 **밖**에 그려야 여백이 형제로 두던 때와 같다 (세로통 안에 들어가면 `gap` 이 붙는다)
   const col = body.indexOf("flexDirection: 'column'");

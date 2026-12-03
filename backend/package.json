@@ -91,6 +91,7 @@
     "heapcap": "node scripts/check-heapcap.cjs",
     "suitepair": "node scripts/check-suitepair.cjs",
     "bcrypt": "node scripts/check-bcrypt.cjs",
+    "window": "node scripts/check-window.cjs",
     "pwmigrate": "node scripts/check-pwmigrate.cjs",
     "pickport": "node scripts/check-pickport.cjs",
     "lockpair": "node scripts/check-lockpair.cjs",

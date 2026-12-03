@@ -28,6 +28,7 @@
 //   ⑸ **번호를 적어둔다** — 다음부터는 ⑴ 로 간다. 다른 번호를 덮지 않는다
 //   ⑹ **모를 때는 막는 쪽** — 켜지지 않은 길(카카오 · 페북)도 못 믿는 목록에 들어 있다
 const path = require('path');
+const { 창, 창잡기 } = require('../../scripts/lib/window.cjs');
 const os = require('os');
 
 const TMP = path.join(os.tmpdir(), `sociallink-${process.pid}.json`);
@@ -66,6 +67,17 @@ const HASH = '$2a$10$abcdefghijklmnopqrstuv';
 //
 // ★ 그래도 이 자는 **글자를 베껴** 판을 짓는다(라우터 전체를 돌리면 포트를 연다).
 // 그래서 밑감에 없는 이름이 생기면 **그렇게 말하게** 했다 — 아래 `require` 쪽.
+// ★ `MAIL_UNTRUSTED` 한 줄을 **한 벌로** 떼어 온다 (`scripts/lib/window.cjs`).
+// 여태 `머리.slice(머리.indexOf('const MAIL_UNTRUSTED'))` 였고, 그 글자가 사라지는
+// 날 `slice(-1)` 이 **맨 끝 한 글자**를 주어 **엉뚱한 밑감**이 된다 — 그러면 이 자가
+// 「네이버가 못 믿는 길에 없다」같은 **거짓 FAIL** 을 낸다. 못 찾으면 **빈 Set** 으로
+// 가되, 그 사실이 판에 올라간다(`창잡기`)
+let _머리글 = '';
+function 무신뢰줄() {
+  const 창글 = 창잡기(ok, '`MAIL_UNTRUSTED` 줄', _머리글, 'const MAIL_UNTRUSTED', null);
+  return 창글 ? 창글.split('\n')[0] : 'const MAIL_UNTRUSTED = new Set();';
+}
+
 function 손만들기() {
   const full = path.join(__dirname, '../src/routes/oauth.js');
   let src = fs.readFileSync(full, 'utf-8');
@@ -80,6 +92,7 @@ function 손만들기() {
   const 끝 = src.indexOf('\n}', src.indexOf('return { user, nickname: user.nickname', 시작)) + 2;
   const 몸통 = src.slice(시작, 끝);
   const 머리 = src.slice(0, src.indexOf('async function findOrCreateUser'));
+  _머리글 = 머리;
   // 그 손이 쓰는 것만 추려 넣는다 — 라우터 전체를 돌리면 포트를 열려고 한다
   const 밑감 = `
 const db = require(${JSON.stringify(path.join(__dirname, '../src/db.js'))});
@@ -87,7 +100,7 @@ const db = require(${JSON.stringify(path.join(__dirname, '../src/db.js'))});
 const 비번 = require(${JSON.stringify(path.join(__dirname, '../src/utils/password.js'))});
 const crypto = require('crypto');
 const { socialNickname } = require(${JSON.stringify(path.join(__dirname, '../src/utils/nickname.js'))});
-${머리.includes('MAIL_UNTRUSTED') ? 머리.slice(머리.indexOf('const MAIL_UNTRUSTED')).split('\n')[0] : "const MAIL_UNTRUSTED = new Set();"}
+${무신뢰줄()}
 ${몸통}
 module.exports = { findOrCreateUser, MAIL_UNTRUSTED };
 `;

@@ -22,6 +22,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { 창, 창잡기 } = require('../../scripts/lib/window.cjs');
 
 // 토큰을 만드는 자리까지 지난다 — 열쇠가 없으면 거기서 터진다 (검사용 가짜 열쇠)
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'check-lockpair-secret-0123456789abcdef';
@@ -156,9 +157,12 @@ async function 로그인(ip, password) {
   ok('실패 갈래의 범위를 잡았다 (못 잡으면 아래는 통과가 아니다)',
     실패머리 >= 0 && 실패꼬리 > 실패머리, true);
   const 실패줄 = 실패머리 >= 0 && 실패꼬리 > 실패머리 ? src.slice(실패머리, 실패꼬리) : '';
+  // ★ 맞은 답 쪽 창도 **한 벌**로 잡는다 (`scripts/lib/window.cjs`) — `indexOf` 를
+  // 그대로 `slice` 에 먹이면 못 찾았을 때 **맨 끝 한 글자**가 되어 조용히 false 다
+  const 맞은쪽 = 창잡기(ok, '맞은 답 쪽', src, 'db.clearLoginFail(acctKey)', null);
   ok('★ 늦추는 줄이 틀린 답 쪽에만 있다', [
     /잠깐쉰다\(slowMsFor/.test(실패줄),
-    /잠깐쉰다\(slowMsFor/.test(src.slice(src.indexOf('db.clearLoginFail(acctKey)'))),
+    /잠깐쉰다\(slowMsFor/.test(맞은쪽),
   ], [true, false]);
 
   // 맞는 비밀번호가 **실제로 안 늦는지** 잰다 (쌓인 계정으로)
