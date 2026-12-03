@@ -1,6 +1,6 @@
 {
   "note": "뽑아 적은 파일이다. 손으로 고치지 않는다 — notices.json 에서 고치고 `npm run feed`. 본문(detail)은 public/feed-detail.json 에 따로 있고 화면이 펼칠 때 받는다.",
-  "detailVersion": "b6ad9d4f86",
+  "detailVersion": "15a2cd6456",
   "items": [
     {
       "key": "n-2026-11-30-map",
@@ -506,6 +506,14 @@
       "date": "2026-08-20",
       "text": "이 목록은 이제 자동으로 채워집니다",
       "notice": true,
+      "has": true
+    },
+    {
+      "key": "507e9a5",
+      "date": "2026-12-03",
+      "text": "로그인 한 번이 서버를 100배 느리게 만들고 있었다 — 해시를 crypto.scrypt 로 옮긴다 (정석 · 벼림이 재서 넘겼다 · 주인 「서버 최적화」)",
+      "label": "빨라짐",
+      "scope": "로그인",
       "has": true
     },
     {
@@ -1136,14 +1144,6 @@
       "text": "높이는 44 인데 폭이 좁던 단추를 넓히고, 기록 카드의 작은 몸을 또렷하게 (62차)",
       "label": "고침",
       "scope": "UI",
-      "has": true
-    },
-    {
-      "key": "12e76f4",
-      "date": "2026-11-25",
-      "text": "묻기만 하던 여유를 센다 — 같은 무게에서 「3+」를 적은 날을 한 줄로 (시안 1124 ①)",
-      "label": "새 기능",
-      "scope": "기록",
       "has": true
     }
   ]
