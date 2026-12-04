@@ -80,6 +80,7 @@ import ProgramList from './routine/ProgramList';
 // 등은 영영 식은 채로 보인다.
 import ExerciseNameInput from '../components/ExerciseNameInput';
 import { sameName } from '../data/flatName';
+import { 위로 } from '../data/motion';
 
 export default function RoutinePage() {
   // 어느 쪽을 보고 있나. 하던 루틴이나 만들어둔 루틴이 있으면 「내 루틴」이 먼저다 —
@@ -927,7 +928,7 @@ export default function RoutinePage() {
             toast(routine.name
               ? `메모에서 운동 ${routine.exercises.length}개를 옮겼어요. 확인하고 저장하세요`
               : `운동 ${routine.exercises.length}개를 옮겼어요. 루틴 이름을 정해주세요`);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            위로();
           }}
         />
       )}

@@ -153,7 +153,8 @@
     "keytap": "node scripts/check-keytap.cjs",
     "watchscope": "node scripts/check-watch.cjs",
     "type": "node scripts/check-type.cjs",
-    "photosize": "node scripts/check-photosize.cjs"
+    "photosize": "node scripts/check-photosize.cjs",
+    "motion": "node scripts/check-motion.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.2",

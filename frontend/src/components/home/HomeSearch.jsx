@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { SEARCH_HISTORY_KEY } from '../../data/localKeys';
 import { isAdmin } from '../../data/admin';
 import { readLS, removeLS, saveLS } from '../../data/safeStorage';
+import { 끌어오기 } from '../../data/motion';
 
 // 홈 검색.
 //
@@ -124,7 +125,7 @@ export default function HomeSearch() {
   const go = (item) => {
     if (!item) return;
     if (item.scroll) {
-      document.getElementById(item.scroll)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      끌어오기(document.getElementById(item.scroll));
       return;
     }
     // `tab` 은 그 화면의 갈래, `sub` 는 갈래 안의 칸이다 (「몸 → 재는 도구 → 1RM」).

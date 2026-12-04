@@ -33,6 +33,7 @@ const PasswordChangeModal = lazy(() => import('../components/PasswordChangeModal
 const PasswordResetModal = lazy(() => import('../components/PasswordResetModal'));
 const AccountDeleteModal = lazy(() => import('../components/AccountDeleteModal'));
 import { leaveApp } from '../data/leaveApp';
+import { 끌어오기 } from '../data/motion';
 import client from '../api/client';
 import BreathCheck from '../components/BreathCheck';
 import NavIcon from '../components/NavIcon';
@@ -205,9 +206,9 @@ function JumpBar({ items }) {
   const jump = (id) => {
     const el = document.getElementById(id);
     if (!el) return;
-    // **글자를 줄여둔 사람에게는 건너뛰기를 안 쓴다** — 멀미가 나는 움직임이다
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+    // **움직임을 줄여둔 사람에게는 건너뛰기를 안 쓴다** — 멀미가 나는 움직임이다.
+    // 판단은 `data/motion` 한 벌에 있다 (12/4 에 손으로 베낀 식을 걷었다)
+    끌어오기(el);
     setHere(id);
   };
 

@@ -39,6 +39,7 @@ import { sessionEpoch, isSameSession } from '../store/session';
 import NavIcon from './NavIcon';
 import { useScrollLock } from '../data/useModalFocus';
 import { LAYER } from '../data/layers';
+import { 위로 } from '../data/motion';
 
 const PROFILE_KEY = PROFILE_PHOTO_KEY;
 
@@ -928,12 +929,13 @@ export default function Layout() {
       {showTopBtn && (
         <button
           className="tap-round"
-          onClick={() => {
-            // 글자 움직임을 줄여둔 사람에게는 **스르륵 없이** 바로 올린다 —
-            // 멀미가 나는 움직임이다 (오늘 설정함 칩 줄과 같은 판단)
-            const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
-          }}
+          // 움직임을 줄여둔 사람에게는 **스르륵 없이** 바로 올린다 — 멀미가 나는
+          // 움직임이다. 판단은 `data/motion` 한 벌에 있다 (12/4 에 여기 손으로 베낀
+          // 식을 걷었다 — 같은 식이 세 벌이었고 여덟 자리는 안 따라와 있었다)
+          // ★ `onClick={위로}` 로 두면 **클릭 이벤트가 첫 인자로** 들어가
+          // `위로(event)` 가 된다 — `event.scrollTo` 가 없어 조용히 돌아오고 단추가
+          // 죽는다. 감싸서 부른다 (12/4 에 내가 이 꼴로 한 번 넣었다)
+          onClick={() => 위로()}
           style={{
             // ── **떠 있는 것끼리도 겹친다** ── (2026-11-20 · 맵시)
             //

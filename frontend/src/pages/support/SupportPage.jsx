@@ -20,6 +20,7 @@ import FeedList from './FeedList';
 import Satisfaction from './Satisfaction';
 import { FAQ, matchFaq } from './faq';
 import { SEEN_REPLY_KEY as SEEN_REPLY_LS_KEY } from '../../data/localKeys';
+import { 끌어오기 } from '../../data/motion';
 import NavIcon from '../../components/NavIcon';
 
 const CHANGES_SHOWN = 6;
@@ -138,7 +139,7 @@ export default function SupportPage() {
     if (kind) { setReportKind(kind); setReportPick(n => n + 1); }
     setReportOpen(true);
     // 펼쳐진 뒤에 스크롤해야 자리가 맞는다
-    requestAnimationFrame(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() => 끌어오기(reportRef.current));
   };
 
   // 점검은 진짜 스케줄을 읽는다. 잡힌 게 없으면 이 구역 자체가 안 나온다 —

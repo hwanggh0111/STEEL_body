@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { minuteLabel, kmLabel, cardioText } from '../data/cardio';
 import { useNavigate } from 'react-router-dom';
 import { shortTime, longTime } from '../data/pace';
+import { wantsStill } from '../data/motion';
 
 // 운동 끝 결산.
 //
@@ -26,9 +27,9 @@ export function showFinish(summary) {
 function useCountUp(target, ms = 900) {
   const [n, setN] = useState(target);
   useEffect(() => {
-    const reduce = typeof window !== 'undefined'
-      && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    if (reduce || !target) { setN(target); return undefined; }
+    // 움직임을 줄여둔 사람에게는 **세지 않고 그 수를 바로 보여준다**. 판단은
+    // `data/motion` 한 벌에 있다 (12/4 에 손으로 베낀 식을 걷었다)
+    if (wantsStill() || !target) { setN(target); return undefined; }
 
     let raf = 0;
     const started = performance.now();

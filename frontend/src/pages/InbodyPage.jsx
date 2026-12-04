@@ -18,6 +18,7 @@ import { daysBetween } from '../data/personalRecord';
 import { compositionOf } from '../data/composition';
 import { healthReady, askHealth, latestBody, openHealthSettings } from '../data/healthLink';
 import { FAT_PCT_MAX, INBODY_HEIGHT_MAX, INBODY_WEIGHT_MAX, MUSCLE_KG_MAX, WATER_L_MAX } from '../data/limits';
+import { 위로 } from '../data/motion';
 
 // 무거운 것은 필요할 때 받는다.
 // 그래프와 비교 탭은 인바디 화면을 처음 그릴 때 필요하지 않다 —
@@ -339,7 +340,7 @@ export default function InbodyPage({ embedded = false }) {
     setError('');
     // 지난 줄의 값으로 바뀌었다 — **그 값이 건강 앱에서 온 것처럼 보이면 안 된다**
     setHealthFrom('');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    위로();
   }, [savedQuickMode, quickMode, holdDate]);
 
   const cancelEdit = () => {

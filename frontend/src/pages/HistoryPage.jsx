@@ -35,6 +35,7 @@ import { useToday } from '../data/useToday';
 import { routineFromDay } from '../data/dayRoutine';
 // 갈래를 주소에 남긴다 (2026-10-06)
 import { useTabParam } from '../data/useTabParam';
+import { 끌어오기, 위로 } from '../data/motion';
 
 // 주소에 적힐 수 있는 갈래 이름. 여기 없는 값은 안 받는다
 const SEG_KEYS = ['calendar', 'wall', 'stats'];
@@ -504,7 +505,7 @@ export default function HistoryPage() {
           addingPlan={addingPlan}
           onAddWorkout={writeOnDay}
           addingWorkout={writingWorkout}
-          onSeeRecords={() => document.getElementById('history-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          onSeeRecords={() => 끌어오기(document.getElementById('history-list'))}
         />
       ) : next.length > 0 ? (
         <div className="card" style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -800,7 +801,7 @@ export default function HistoryPage() {
               // 달력은 다른 갈래에 있다. 달을 골랐으면 **거기로 데려다준다** —
               // 고르기만 하고 그대로 두면 아무 일도 안 일어난 것처럼 보인다
               setSeg('calendar');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              위로();
             }} />
           </div>
         </>

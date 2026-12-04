@@ -55,6 +55,7 @@ import GymSetting from '../components/GymSetting';
 import { useGymStore } from '../store/gymStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { sameName } from '../data/flatName';
+import { 위로 } from '../data/motion';
 
 // 운동 — 5차 리모델링(2026-09-04).
 //
@@ -1104,7 +1105,7 @@ export default function TrainPage() {
     setError('');
     setRecord(null);
     setSameBest(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    위로();
   };
 
   /**

@@ -18,6 +18,7 @@ import { usePendingReports } from '../components/usePendingReports';
 import { useNewClientErrors } from '../components/useNewClientErrors';
 
 import { isAdmin as checkAdmin } from '../data/admin';
+import { 위로 } from '../data/motion';
 
 // 관리자.
 //
@@ -227,7 +228,7 @@ export default function AdminPage() {
   const open = (key) => {
     setTab(key);
     setMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    위로();
   };
 
   return (
