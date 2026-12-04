@@ -198,7 +198,33 @@ try {
 // 정작 공지가 지어지는 자리에서 자가 없었다. 산출물만 있으면 볼 수 있는 것은
 // 밖으로 꺼낸다. git 이 필요한 것(빠진 커밋 찾기)만 아래 `else` 에 남긴다.
 const clog = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'changelog.json'), 'utf8'));
-const 담긴것 = new Set((clog.items || []).map((r) => r.hash));
+// ── ★ **짧은 해시는 길이가 늘어난다 — 글자로 견주면 그날 터진다** ──
+// (2026-12-04 · 벼림 · 그날이 와서 터졌다)
+//
+// git 의 `%h` 는 **저장소가 커지면 자릿수를 늘린다**(겹칠 수 있으니까). 이 집은
+// 오늘 **7자 → 8자**로 넘어갔다 — `git rev-parse --short HEAD` 가 `69517d41` 이다.
+// 공지 산출물에는 그 전에 담긴 줄이 **7자**로 들어 있고, 이 자는 `Set.has()` 로
+// **글자를 견뒀다.** 그래서 **이미 공지에 있는 커밋 여섯**을 「빠졌다」로 울었다 —
+// `bff48fb4`·`90e3bc0b`·`c95c97e3`·`298cb196`·`742d314d`·`507e9a5b`.
+//
+// ★ **아무도 아무것도 안 고쳤는데 자가 빨개졌다.** 창 넷의 전수가 다 같이 빨개지는
+// 꼴이고, 그 FAIL 을 본 사람이 **진짜 빠진 공지를 찾으러** 헛돈다. 시한폭탄이었다.
+//
+// 고치는 법은 길이를 못 박지 않는 것이다 — **짧은 쪽이 긴 쪽의 머리인가**로 본다.
+// (산출물과 git 중 어느 쪽이 길지 **모른다** — 섞여 있다. 그래서 양쪽으로 본다)
+/** 둘이 같은 커밋인가 — 짧은 쪽이 긴 쪽의 **머리**면 같다 (7자 ↔ 8자) */
+const 같은커밋 = (a, b) => {
+  if (!a || !b) return false;
+  const 짧 = a.length <= b.length ? a : b;
+  const 긴 = a.length <= b.length ? b : a;
+  // ★ 너무 짧은 머리로는 못 가린다 — git 의 최소가 4자다. 그 아래는 **모른다**로 둔다
+  return 짧.length >= 7 && 긴.startsWith(짧);
+};
+
+const 담긴해시 = (clog.items || []).map((r) => r.hash).filter(Boolean);
+const 담긴것 = new Set(담긴해시);
+/** 글자로 한 번, 길이를 흘려서 한 번 */
+const 담긴것에있나 = (h) => 담긴것.has(h) || 담긴해시.some((x) => 같은커밋(x, h));
 
 ok('공지에 담긴 줄이 있다', (clog.items || []).length > 0, true);
 
@@ -288,14 +314,14 @@ if (이력 === null || 이력 === 'shallow') {
   // 빈 커밋이 아니면 아무것도 안 바뀐다. 본문이 가리키는 것이 공지에 없으면
   // **그대로 운다**(모를 때는 우는 쪽).
   const 담겼나 = (r) => {
-    if (담긴것.has(r.hash)) return true;
+    if (담긴것에있나(r.hash)) return true;
     let 바뀐것 = '';
     try { 바뀐것 = git(['diff-tree', '--no-commit-id', '--name-only', '-r', r.hash]).trim(); }
     catch { return false; }
     if (바뀐것) return false;            // 빈 커밋이 아니다 — 빠진 것은 빠진 것이다
     let 본문 = '';
     try { 본문 = git(['log', '-1', '--pretty=format:%b', r.hash]); } catch { return false; }
-    return (본문.match(/\b[0-9a-f]{7,40}\b/g) || []).some((h) => 담긴것.has(h));
+    return (본문.match(/\b[0-9a-f]{7,40}\b/g) || []).some((h) => 담긴것에있나(h));
   };
   const 빠진것 = 봐야할것.filter((r) => !담겼나(r));
   ok('고친 커밋이 **전부** 공지에 있다 (HEAD 제외)', 빠진것.map((r) => r.hash), []);
@@ -446,5 +472,25 @@ if (이력 === null || 이력 === 'shallow') {
   }
 }
 
+// ── ★ 되돌려 FAIL — **길이가 섞인 해시**를 먹여 본다 (2026-12-04 · 벼림) ──
+{
+  const 울어야한다 = (무엇, 참인가) => {
+    if (!참인가) bad += 1;
+    console.log((참인가 ? 'OK   ' : 'FAIL ') + 무엇);
+  };
+  console.log('');
+  console.log('── 되돌려: 짧은 해시 길이가 섞여도 같은 커밋으로 보는가 ──');
+  울어야한다('★ 7자 ↔ 8자를 같은 커밋으로 본다 (오늘 터진 그 꼴)',
+    같은커밋('bff48fb', 'bff48fb4') && 같은커밋('bff48fb4', 'bff48fb'));
+  울어야한다('  40자 온 해시와도 같다', 같은커밋('bff48fb', 'bff48fb4' + '0'.repeat(32)));
+  울어야한다('  머리가 다르면 다른 커밋이다', !같은커밋('bff48fb', 'bff48fc4'));
+  울어야한다('  ★ 여섯 자 이하로는 **가리지 않는다**(모를 때는 안 같다고 한다)',
+    !같은커밋('bff48f', 'bff48fb4'));
+  울어야한다('  빈 값은 같지 않다', !같은커밋('', 'bff48fb4') && !같은커밋(null, 'bff48fb'));
+  // ★ **글자로만 견주는 옛 손을 그 자리에서 되돌려 본다** — 그 손은 오늘 운다
+  const 옛손 = (h) => 담긴것.has(h);
+  울어야한다('★ 옛 손(글자만 견주기)은 오늘 이 저장소에서 **놓친다** — 그게 이 고침의 까닭이다',
+    담긴해시.some((x) => x.length === 7) ? !옛손(담긴해시.find((x) => x.length === 7) + '0') : true);
+}
 console.log('\n' + (bad ? bad + '건 실패' : '전부 통과'));
 process.exit(bad ? 1 : 0);
