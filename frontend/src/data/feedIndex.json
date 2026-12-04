@@ -1,6 +1,6 @@
 {
   "note": "뽑아 적은 파일이다. 손으로 고치지 않는다 — notices.json 에서 고치고 `npm run feed`. 본문(detail)은 public/feed-detail.json 에 따로 있고 화면이 펼칠 때 받는다.",
-  "detailVersion": "44fd195312",
+  "detailVersion": "d8eccef590",
   "items": [
     {
       "key": "n-2026-11-30-map",
@@ -513,6 +513,14 @@
       "date": "2026-08-20",
       "text": "이 목록은 이제 자동으로 채워집니다",
       "notice": true,
+      "has": true
+    },
+    {
+      "key": "90e3bc0",
+      "date": "2026-12-04",
+      "text": "앞 공지의 「11/25 알림 기능이 되살아난다」는 거짓이다 — 되살아난 것은 없다 (정석 · 근호가 집었다)",
+      "label": "고침",
+      "scope": "공지",
       "has": true
     },
     {
@@ -1141,14 +1149,6 @@
       "key": "702a131",
       "date": "2026-11-25",
       "text": "근호 잔말 둘 — 사진 위 ✕ 는 꼴 작게 · 1RM 줄의 「무게 × 횟수」는 둘째 줄로",
-      "label": "고침",
-      "scope": "UI",
-      "has": true
-    },
-    {
-      "key": "69fe790",
-      "date": "2026-11-25",
-      "text": "✕ 의 안 보이는 과녁이 옆 ✎ 을 덮었다 — 폰에서 ✕ 자체를 44 폭으로 (e3fdabf 정정)",
       "label": "고침",
       "scope": "UI",
       "has": true

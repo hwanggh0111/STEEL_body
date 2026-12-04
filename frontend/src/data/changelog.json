@@ -2,6 +2,15 @@
   "generated": "2026-12-04",
   "items": [
     {
+      "hash": "90e3bc0",
+      "date": "2026-12-04",
+      "type": "fix",
+      "label": "고침",
+      "scope": "공지",
+      "text": "★ **앞 공지의 「11/25 알림 기능이 되살아난다」는 거짓이다 — 되살아난 것은 없다** (정석 · 근호가 집었다)",
+      "detail": "`c95c97e` 의 제목에 「11/25 알림 기능이 밀려나 있었고 되살아난다」고 적었고, 그 글이\n**공지함에 그대로 나갔다.** 틀렸다. 정정한다 — **되살아난 칸은 없다.**\n\n재서 센 수 — `fbb09cf`(11/25 「마지막으로 나간 알림」)는 `changelog.json` ·\n`feedIndex.json` · `feedList.json` · 라이브 `feed-detail.json` **전부 0건**이다.\n항목 수는 80 → 80 그대로고, 실제 변화는 **하나씩**이었다:\n\n    들어옴  c95c97e  (그 커밋 자신)\n    걷힘    de57af0  (11/30 · `fix(자)` · 빈 포트를 「안 답하면 빈 것」으로 고르던 것)\n\n★ **왜 틀렸나 — 커밋하기 전의 diff 를 근거로 적었다 …"
+    },
+    {
       "hash": "c95c97e",
       "date": "2026-12-04",
       "type": "fix",
@@ -711,15 +720,6 @@
       "scope": "UI",
       "text": "근호 잔말 둘 — 사진 위 ✕ 는 꼴 작게 · 1RM 줄의 「무게 × 횟수」는 둘째 줄로",
       "detail": "- ComparePage: 사진 위에 떠 있는 ✕ 는 이웃이 없다 — `delete-btn tap-box` 로 꼴은 작게, 닿는 자리만 44\n  (`.delete-btn.tap-box { min-width: 0 }`). 제 폭 44 는 사진 모서리를 가렸다\n- OneRMSection: 320 에서 「100kg ×」 / 「10회」로 반이 꺾여 떨어졌다 — 처음부터 둘째 줄 · nowrap · minWidth 0.\n  320 실측 한 줄(19px) · 넘침 0\n- check-tap 두 줄 (되돌려-FAIL 1 · 1 · 1) · README 62차"
-    },
-    {
-      "hash": "69fe790",
-      "date": "2026-11-25",
-      "type": "fix",
-      "label": "고침",
-      "scope": "UI",
-      "text": "**✕ 의 안 보이는 과녁이 옆 ✎ 을 덮었다** — 폰에서 ✕ 자체를 44 폭으로 (e3fdabf 정정)",
-      "detail": "- `.delete-btn::after`(사방 12) 를 걷는다 — 운동 · 인바디 카드는 ✎ 이 4px 옆이라 ✎ 오른쪽 8px 을\n  덮었고, 그 자리를 누르면 지우기 확인창이 떴다 (근호 판정 · 벼림 전달)\n- pointer: coarse 에서 `.delete-btn { min-width: 44px }` — 보이는 자리가 넓어져 ✎ 이 비켜선다\n- 터치 Chrome 에서 ✎ 오른쪽 끝 1·3px · 가운데를 찍어 셋 다 ✎ (280 · 360)\n- check-tap: 제 폭 44 · ::after 없음 · ✎ 옆 ✕ 에 tap-box/round 없음 (되돌려-FAIL 2 · 1)"
     }
   ]
 }
