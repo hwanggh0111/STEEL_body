@@ -609,8 +609,27 @@ let _esbuild = undefined;
 function esbuild얻기() {
   if (_esbuild !== undefined) return _esbuild;
   _esbuild = null;
-  try { _esbuild = require(path.join(ROOT, 'frontend/node_modules/esbuild')); }
-  catch { /* 없으면 안 가른다 — 코드 자리로 남는다 (거짓 PASS 쪽이 아니다) */ }
+  // ── ★ **작업나무에는 `node_modules` 가 없다** ── (2026-12-04 · 정석)
+  //
+  // 근호가 되돌려를 **작업나무**(`git worktree add`)에서 잰다 — 미커밋으로는 이 자를
+  // 못 재기 때문이다(커밋된 창을 본다). 그런데 작업나무에는 `frontend/node_modules`
+  // 가 **없어서** esbuild 를 못 찾고, 비대칭대로 **못 넷이 울었다**(「통과 69 ·
+  // 안 잡히는 것 4」). ★ **조용히 기운 것이 아니라 운 것**이라 그 자체는 맞게 섰다 —
+  // 그래도 **검수하는 사람이 매번 그 넷을 손으로 걸러야** 한다.
+  //
+  // 그래서 **본 트리 쪽도 찾는다.** `git rev-parse --git-common-dir` 가 공유 저장소의
+  // `.git` 을 가리키고, 그 부모가 본 트리다(작업나무에서도 이 값은 본 트리를 가리킨다).
+  const 자리들 = [path.join(ROOT, 'frontend/node_modules/esbuild')];
+  const 공통 = git('rev-parse', '--git-common-dir');
+  if (공통 && 공통.trim()) {
+    const 본트리 = path.resolve(ROOT, 공통.trim(), '..');
+    if (본트리 !== ROOT) 자리들.push(path.join(본트리, 'frontend/node_modules/esbuild'));
+  }
+  for (const p of 자리들) {
+    try { _esbuild = require(p); break; }
+    catch { /* 다음 자리 */ }
+  }
+  // 둘 다 없으면 `null` — 안 가른다. 코드 자리로 남는다 (거짓 PASS 쪽이 아니다)
   return _esbuild;
 }
 
