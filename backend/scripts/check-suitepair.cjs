@@ -161,6 +161,30 @@ function 짝판정({ skip, apis, 적기 }) {
 if (skip && skip.length && apis.length) {
   짝판정({ skip, apis, 적기: ok });
 }
+
+// ── ★ **이음새 — `apis` 가 `&&` 로 이어져 있으면 앞이 터지면 뒤가 조용히 안 돈다** ──
+// (12/4 · 벼림 · 근호가 짚었다)
+//
+// 짝이 맞는 것만으로는 **안 돈다**. 12/4 까지 `apis` 는 자 **열한 개**를 `&&`
+// **열 개**로 이어 붙인 한 줄이었다 — 앞이 하나 터지면 **뒤 열 개가 조용히 안
+// 돈다.** 이 자는 그동안 「이름이 줄에 있나」만 보고 **끝까지 도는지는 안 봤다.**
+//
+// ★ 이 집은 그 사고를 이미 치렀다 — `run-checks.cjs:145` 가 그 자리에 적어 뒀다
+// (「옛 `&&` 줄에서는 이 자리에서 뒤가 조용히 사라졌다」). 묶음은 `spawnSync` 로
+// 하나씩 돌리게 고쳤는데 **따로 도는 길은 안 고쳐져 있었다.**
+function 이음새판정({ 줄, 돌리는자있나, 적기 }) {
+  적기('★ `apis` 가 `&&` 로 자를 잇지 않는다 (앞이 터지면 뒤가 조용히 안 돈다)',
+    /&&/.test(줄 || ''), false);
+  적기('★ `apis` 가 하나씩 돌리는 자를 부른다 (`run-apis.cjs`)',
+    /run-apis\.cjs/.test(줄 || ''), true);
+  적기('  그 자가 파일로 있다', 돌리는자있나, true);
+}
+
+이음새판정({
+  줄: (pkg.scripts && pkg.scripts.apis) || null,
+  돌리는자있나: fs.existsSync(path.join(ROOT, 'backend', 'scripts', 'run-apis.cjs')),
+  적기: ok,
+});
 // ── 되돌려 FAIL ──
 if (되돌려) {
   console.log('\n── 되돌려 FAIL — 일부러 어긋낸 꼴을 먹인다 ──');
@@ -244,6 +268,31 @@ if (되돌려) {
     const 깨끗한것 = 재기([있는자], [있는자]);
     조용해야한다('★ 실제로 있는 자만 먹이면 셋 다 조용하다',
       깨끗한것.length === 3 && 깨끗한것.every(([, 통과]) => 통과));
+  }
+  // ⑻ ★ **이음새 — 옛 `&&` 줄을 먹이면 빨개지는가** (12/4 · 벼림)
+  {
+    const 재기 = (줄, 있나) => {
+      const 칸 = [];
+      이음새판정({
+        줄,
+        돌리는자있나: 있나,
+        적기: (이름, 얻은, 바란) => 칸.push([이름, JSON.stringify(얻은) === JSON.stringify(바란)]),
+      });
+      return 칸;
+    };
+    const 옛줄 = 'node scripts/check-odd-api.cjs && node scripts/check-shield.cjs';
+    const 옛것 = 재기(옛줄, true);
+    울어야한다('★ 판정이 셋 다 돈다 (몸통에서 하나를 걷으면 이 칸이 운다)', 옛것.length === 3);
+    울어야한다('★ 옛 `&&` 줄을 먹이면 **그 칸이** 빨개진다 (10/28 사고의 꼴)',
+      (옛것.find(([이름]) => /`&&` 로 자를 잇지 않는다/.test(이름)) || [])[1] === false);
+    울어야한다('★ 옛 줄은 하나씩 돌리는 자를 안 부른다 — 그 칸도 빨개진다',
+      (옛것.find(([이름]) => /run-apis/.test(이름)) || [])[1] === false);
+    const 지금것 = 재기('node scripts/run-apis.cjs check-odd-api.cjs check-shield.cjs', true);
+    조용해야한다('★ 지금 꼴을 먹이면 셋 다 조용하다', 지금것.length === 3 && 지금것.every(([, 통과]) => 통과));
+    const 자없음 = 재기('node scripts/run-apis.cjs check-odd-api.cjs', false);
+    울어야한다('★ 돌리는 자가 파일로 없으면 **그 칸만** 빨개진다',
+      (자없음.find(([이름]) => /파일로 있다/.test(이름)) || [])[1] === false
+      && 자없음.filter(([, 통과]) => !통과).length === 1);
   }
 }
 

@@ -34,7 +34,7 @@
     "socialblock": "node scripts/check-socialblock.cjs",
     "csrfhttp": "node scripts/check-csrfhttp.cjs",
     "ratestatic": "node scripts/check-ratestatic.cjs",
-    "apis": "node scripts/check-odd-api.cjs && node scripts/check-shield.cjs && node scripts/check-cardio-api.cjs && node scripts/check-admin-api.cjs && node scripts/check-routinerow.cjs && node scripts/check-loginblock.cjs && node scripts/check-socialblock.cjs && node scripts/check-csrfhttp.cjs && node scripts/check-ratestatic.cjs && node scripts/check-assets.cjs && node scripts/check-pwmigrate.cjs",
+    "apis": "node scripts/run-apis.cjs check-odd-api.cjs check-shield.cjs check-cardio-api.cjs check-admin-api.cjs check-routinerow.cjs check-loginblock.cjs check-socialblock.cjs check-csrfhttp.cjs check-ratestatic.cjs check-assets.cjs check-pwmigrate.cjs",
     "boot": "node scripts/boot.cjs",
     "probe": "node scripts/probe.cjs",
     "oauth": "node scripts/check-oauth.cjs",
