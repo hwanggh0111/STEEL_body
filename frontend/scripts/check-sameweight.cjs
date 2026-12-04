@@ -7,8 +7,37 @@
 const esbuild = require('esbuild');
 const fs = require('fs');
 
+// ── ★ **되돌려: 지키는 선을 하나씩 걷어 본다** ── (2026-12-04 · 벼림 · 근호 155 순서)
+// 이 자는 `sameWeight` 를 **진짜로 돌려** 「같은 무게에서 최다 횟수」를 재는데
+// **되돌려가 없었다.**
+// 
+// 지키는 선 — **드롭세트 줄은 안 센다 · 앞날은 안 센다 · 지난 기록보다 적거나
+// 같으면 말하지 않는다.** 무너지면 **안 깬 기록을 「깼다」고 말한다** —
+// 그 말로 사람이 다음 무게를 올린다.
+//
+// ★ 칸을 베껴 두 벌로 만들지 않는다 — `--되돌려` 는 **이 파일 자신을** 대조군 +
+// 독만큼 돌린다. 독은 **번들한 임시 사본의 글자**만 바꾼다(소스는 안 만진다).
+// 과녁과 보는 손이 **다른 파일**이라 순환이 아니고, 과녁 글자가 없으면 **터진다** —
+// 식이 바뀌는 날 되돌려가 조용히 통과하지 않는다.
+const 독들 = {
+  '1': { 이름: "지난 기록보다 적어도 「깼다」고 말한다", 과녁: "if (!prevDate || reps <= prevReps) return null;", 바꿈: "if (!prevDate) return null;" },
+  '2': { 이름: "앞날 기록도 지난 기록으로 센다", 과녁: "if (today && date > today) continue;", 바꿈: "if (false) continue;" },
+  '3': { 이름: "드롭세트 줄도 센다", 과녁: "if (!name || row?.link === \"drop\") return null;", 바꿈: "if (!name) return null;" },
+};
+const 독번호 = process.env.SAMEWEIGHT_REVERT || null;
 const bundle = (entry, out) => {
   esbuild.buildSync({ entryPoints: [entry], bundle: true, format: 'cjs', outfile: out, platform: 'node' });
+  // ★ 독은 **이 사본에만** 넣는다
+  if (독번호 && 독들[독번호] && /sameWeight/.test(entry)) {
+    const 독 = 독들[독번호];
+    const 글 = fs.readFileSync(out, 'utf-8');
+    if (!글.includes(독.과녁)) {
+      console.log('터졌다: 되돌림 과녁을 번들에서 못 찾았다 — ' + 독.이름);
+      process.exit(1);
+    }
+    fs.writeFileSync(out, 글.replace(독.과녁, 독.바꿈), 'utf-8');
+    console.log('※ 되돌림 ' + 독번호 + ' — ' + 독.이름 + ' (아래에 FAIL 이 있어야 한다)');
+  }
   const m = require(process.cwd() + '/' + out);
   fs.unlinkSync(out);
   return m;
@@ -63,5 +92,39 @@ ok('같은 횟수가 둘이면 가까운 날', sameWeightBest({
   ok('말이 정한 대로다 (「이 무게로는 처음」이 아니다)', /kg 으로 가장 많이 했어요 · \{best\.reps\}회/.test(banner) && !/처음이에요/.test(banner), true);
 }
 
+// ── ★ 되돌려 FAIL — 저를 여러 번 돌려 **독마다 어느 칸이 우는지** 적는다 ──
+if (process.argv.includes('--되돌려') && !독번호) {
+  console.log('');
+  console.log('── 되돌려 FAIL — 지키는 선을 하나씩 걷어 본다 ──');
+  const 울어야한다 = (무엇, 참인가) => {
+    if (!참인가) bad += 1;
+    console.log((참인가 ? 'OK   ' : 'FAIL ') + 무엇);
+  };
+  const { spawnSync } = require('child_process');
+  const 돌리기 = (번호) => {
+    const r = spawnSync(process.execPath, [__filename],
+      { encoding: 'utf-8', env: { ...process.env, SAMEWEIGHT_REVERT: 번호 || '' } });
+    const 글 = (r.stdout || '') + (r.stderr || '');
+    return {
+      나간값: r.status,
+      운칸: [...글.matchAll(/^FAIL (.+?) →/gm)].map((m) => m[1].trim()),
+      // ★ **「터졌다」와 「칸이 없다」를 가른다** — 둘 다 「운 칸 0」으로 보이면
+      // 과녁이 바뀐 날(= 독이 안 들어간 날)을 「자에 칸이 없다」로 잘못 읽는다
+      터졌나: /터졌다:/.test(글),
+    };
+  };
+  const 대조 = 돌리기(null);
+  울어야한다('★ 대조군 — 그대로 돌리면 조용하다 (나간 값 0 · FAIL 0)',
+    대조.나간값 === 0 && 대조.운칸.length === 0 && !대조.터졌나);
+  for (const 번호 of Object.keys(독들)) {
+    const 결 = 돌리기(번호);
+    울어야한다('★ 독 ' + 번호 + ' — ' + 독들[번호].이름
+      + ' → 운다 (나간 값 ' + 결.나간값 + ' · 운 칸 ' + 결.운칸.length + '개'
+      + (결.터졌나 ? ' · ★**독이 안 들어갔다 — 과녁을 못 찾아 터졌다**' : '') + ')',
+      결.나간값 === 1 && 결.운칸.length > 0 && !결.터졌나);
+    for (const n of 결.운칸.slice(0, 4)) console.log('         · ' + n);
+    if (결.운칸.length > 4) console.log('         … 그리고 ' + (결.운칸.length - 4) + '개 더');
+  }
+}
 console.log('\n' + (bad ? bad + '건 실패' : '전부 통과'));
 process.exit(bad ? 1 : 0);
