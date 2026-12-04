@@ -20,7 +20,48 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const express = require('express');
-const { parseTrustProxy, TRUST_PRIVATE } = require('../src/config/trustProxy');
+// ── ★ **되돌려: IP 를 믿는 선을 하나씩 걷어 본다** ── (2026-12-04 · 벼림 · 근호 155 순서 9번)
+//
+// 이 자가 지키는 자리가 **10/15 에 실제로 터진 그 버그**다 — `TRUST_PROXY` 를
+// 잘못 읽으면 `req.ip` 가 **내부 주소(10.31.x.x)**가 되고, 그러면 차단 목록이
+// **사람이 아니라 Render 의 홉**을 막는다. 한 사람이 막히면 **그 뒤 모두가 막힌다.**
+// 그런데 **되돌려가 없었다.**
+//
+// ★ 독은 `src/config/trustProxy.js` 의 **사본**(임시 자리)에 넣는다. 그 파일은
+// 다른 것을 안 부르는 48줄이라 사본이 그대로 돈다 — 공유 트리의 소스는 안 만지고,
+// 과녁과 보는 손이 **다른 파일**이라 순환이 아니다. 과녁 글자가 없으면 **터진다.**
+const 독들 = {
+  '1': { 이름: "'true'(모두 신뢰)를 받아 버린다 — 10/15 그 구멍",
+    과녁: "  return false; // 'true'(모두 신뢰)는 일부러 안 받는다",
+    바꿈: "  if (v === 'true') return true;\n  return false; //" },
+  '2': { 이름: "'private' 을 사설 범위가 아니라 홉 수 1 로 읽는다",
+    과녁: "if (v === 'private' || v === 'auto') return TRUST_PRIVATE;",
+    바꿈: "if (v === 'private' || v === 'auto') return 1;" },
+  '3': { 이름: "앞뒤 공백·대문자를 안 흘린다",
+    과녁: "String(raw ?? '').trim().toLowerCase()",
+    바꿈: "String(raw ?? '')" },
+};
+const 독번호 = process.env.PROXY_REVERT || null;
+
+// 독이 없으면 **그대로** 부른다 (평소 바퀴는 하나도 안 달라진다)
+let 과녁길 = '../src/config/trustProxy';
+if (독번호 && 독들[독번호]) {
+  const 독 = 독들[독번호];
+  const os = require('os');
+  const 원본길 = path.join(__dirname, '..', 'src', 'config', 'trustProxy.js');
+  const 글 = fs.readFileSync(원본길, 'utf-8');
+  if (!글.includes(독.과녁)) {
+    console.log('터졌다: 되돌림 과녁을 못 찾았다 — ' + 독.이름);
+    process.exit(1);
+  }
+  const 방 = fs.mkdtempSync(path.join(os.tmpdir(), 'proxy-revert-' + process.pid + '-'));
+  과녁길 = path.join(방, 'trustProxy.cjs');
+  fs.writeFileSync(과녁길, 글.replace(독.과녁, 독.바꿈), 'utf-8');
+  console.log('※ 되돌림 ' + 독번호 + ' — ' + 독.이름 + ' (아래에 FAIL 이 있어야 한다)');
+  process.on('exit', () => { try { fs.rmSync(방, { recursive: true, force: true }); } catch { /* 곁두리 */ } });
+}
+// eslint-disable-next-line import/no-dynamic-require, global-require
+const { parseTrustProxy, TRUST_PRIVATE } = require(과녁길);
 
 let bad = 0;
 const ok = (name, got, want) => {
@@ -119,5 +160,38 @@ const srv = http.createServer(app).listen(0, '127.0.0.1', async () => {
     if (fs.existsSync(f)) fs.unlinkSync(f);
   }
   console.log('\n' + (bad === 0 ? '전부 통과' : bad + '건 실패'));
+  // ── ★ 되돌려 FAIL — 저를 네 번 돌려 **독마다 어느 칸이 우는지** 적는다 ──
+  if (process.argv.includes('--되돌려') && !독번호) {
+    console.log('');
+    console.log('── 되돌려 FAIL — IP 를 믿는 선을 하나씩 걷어 본다 ──');
+    const 울어야한다 = (무엇, 참인가) => {
+      if (!참인가) bad += 1;
+      console.log((참인가 ? 'OK   ' : 'FAIL ') + 무엇);
+    };
+    const { spawnSync } = require('child_process');
+    const 돌리기 = (번호) => {
+      const r = spawnSync(process.execPath, [__filename],
+        { encoding: 'utf-8', env: { ...process.env, PROXY_REVERT: 번호 || '' } });
+      const 글 = (r.stdout || '') + (r.stderr || '');
+      return {
+        나간값: r.status,
+        운칸: [...글.matchAll(/^FAIL (.+?) →/gm)].map((m2) => m2[1].trim()),
+        터졌나: /터졌다:/.test(글),
+      };
+    };
+    const 대조 = 돌리기(null);
+    울어야한다('★ 대조군 — 그대로 돌리면 조용하다 (나간 값 0 · FAIL 0)',
+      대조.나간값 === 0 && 대조.운칸.length === 0 && !대조.터졌나);
+    for (const 번호 of Object.keys(독들)) {
+      const 결 = 돌리기(번호);
+      울어야한다('★ 독 ' + 번호 + ' — ' + 독들[번호].이름
+        + ' → 운다 (나간 값 ' + 결.나간값 + ' · 운 칸 ' + 결.운칸.length + '개'
+        + (결.터졌나 ? ' · ★**독이 안 들어갔다 — 과녁을 못 찾아 터졌다**' : '') + ')',
+        결.나간값 === 1 && 결.운칸.length > 0 && !결.터졌나);
+      for (const n of 결.운칸.slice(0, 4)) console.log('         · ' + n);
+      if (결.운칸.length > 4) console.log('         … 그리고 ' + (결.운칸.length - 4) + '개 더');
+    }
+  }
+
   process.exit(bad === 0 ? 0 : 1);
 });
