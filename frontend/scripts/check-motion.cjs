@@ -206,40 +206,96 @@ ok(부름줄, 스르륵부름 >= 10, true);
 //   이 자가 던지면 묶음이 그 자리에서 멈춰 **같은 폴더의 다른 자들까지 못 본다** —
 //   「FAIL 1」보다 「터진 것 1」이 훨씬 나쁘다. 그래서 과녁이 **아예 없어도**
 //   잡아서 FAIL 로 적는다. 아래 되돌려가 **없는 경로를 먹여** 그것을 잰다.
-function 몸통재기(과녁 = 몸통) {
+/** 몸통 글을 읽어 온다. 없으면 `null` — 부르는 쪽이 FAIL 로 적는다 */
+function 몸통읽기(과녁 = 몸통) {
+  try { return fs.readFileSync(path.join(SRC, 과녁), 'utf8'); } catch { return null; }
+}
+
+/**
+ * ★ **글을 받는다. 파일을 안 읽는다** — 되돌려가 **뒤집은 몸통**을 먹일 수 있게.
+ *
+ * 처음엔 경로를 받아 제가 읽었다. 그래서 「질의를 뒤집으면?」을 **잴 길이 없었고**,
+ * 근호가 그 구멍으로 들어왔다 — `STILL_QUERY` 를 `reduce` → `no-preference` 로
+ * 한 낱말 바꾸면 **움직임을 줄인 사람에게 스르륵을 주고 안 줄인 사람에게 즉시**가
+ * 되는데(내가 고친 버그가 **거꾸로** 되살아난다) 자가 **전부 통과**였다.
+ *
+ * 까닭은 두 반쪽이 가운데를 비워서였다 —
+ * ⒜ 글자 쪽은 `/prefers-reduced-motion/` **낱말만** 봤다. `no-preference` 에도
+ *    그 낱말이 있어 통과했다
+ * ⒝ 값 쪽은 가짜 창이 `matchMedia: () => ({ matches: true })` 였다 —
+ *    **무엇을 물었든 같은 답**을 줬다. 질의를 받지도 않았다
+ *
+ * 그래서 ⒜ 질의를 **글자로 못 박고** ⒝ 가짜 창이 **질의를 보게** 했다.
+ */
+function 몸통재기(몸통글) {
   const 몸통FAIL = [];
+  if (몸통글 === null || 몸통글 === undefined) {
+    몸통FAIL.push('몸통을 읽을 수 없다 (파일이 없다)');
+    return 몸통FAIL;
+  }
+  // ★ **질의를 글자로 못 박는다** — 낱말만 보면 `no-preference` 가 통과한다
+  const 바른질의 = '(prefers-reduced-motion: reduce)';
+  if (!몸통글.includes("'" + 바른질의 + "'") && !몸통글.includes('"' + 바른질의 + '"')) {
+    몸통FAIL.push('질의가 ' + 바른질의 + ' 가 아니다 — 뒤집히면 켠 사람에게 스르륵을 준다');
+  }
   try {
-  const 몸통글 = fs.readFileSync(path.join(SRC, 과녁), 'utf8');
-  if (!/prefers-reduced-motion/.test(몸통글)) 몸통FAIL.push('몸통이 「동작 줄이기」를 **아예 안 묻는다**');
-  const 쪼갠것 = 몸통글.replace(/export\s+(function|const)/g, '$1');
-  // eslint-disable-next-line no-new-func
-  const m = new Function(쪼갠것 + '\nreturn { wantsStill, scrollBehavior, 위로, 끌어오기 };')();
-  const 멈춘창 = { matchMedia: () => ({ matches: true }), scrollTo: (o) => { 멈춘창.준것 = o; } };
-  const 보통창 = { matchMedia: () => ({ matches: false }), scrollTo: (o) => { 보통창.준것 = o; } };
-  if (m.scrollBehavior(true) !== 'auto') 몸통FAIL.push('scrollBehavior(true) 가 auto 가 아니다');
-  if (m.scrollBehavior(false) !== 'smooth') 몸통FAIL.push('scrollBehavior(false) 가 smooth 가 아니다');
-  if (m.wantsStill(멈춘창) !== true) 몸통FAIL.push('wantsStill 이 켜둔 사람을 못 읽는다');
-  if (m.wantsStill(보통창) !== false) 몸통FAIL.push('wantsStill 이 안 켠 사람을 켠 것으로 읽는다');
-  if (m.wantsStill({}) !== false) 몸통FAIL.push('matchMedia 가 없는 낡은 그릇에서 켠 것으로 읽는다');
-  m.위로({ win: 멈춘창 });
-  if (멈춘창.준것 && 멈춘창.준것.behavior !== 'auto') 몸통FAIL.push('위로 가 켜둔 사람에게 스르륵을 준다');
-  if (!멈춘창.준것) 몸통FAIL.push('위로 가 켜둔 사람에게 아무 일도 안 한다');
-  m.위로({ win: 보통창 });
-  if (!보통창.준것 || 보통창.준것.behavior !== 'smooth') 몸통FAIL.push('위로 가 안 켠 사람에게서 스르륵을 뺐다');
-  // ★ 손잡이에 날로 꽂혀 이벤트가 들어와도 **일은 되는가** (12/4 에 실제로 났던 꼴)
-  보통창.준것 = null;
-  const 있던창 = globalThis.window;
-  try { globalThis.window = 보통창; m.위로({ type: 'click', target: {} }); }
-  finally { if (있던창 === undefined) delete globalThis.window; else globalThis.window = 있던창; }
-  if (!보통창.준것) 몸통FAIL.push('위로(이벤트) 가 아무 일도 안 한다 — 단추가 죽는다');
-  // 없는 자리를 줘도 안 터지는가
-  m.끌어오기(null); m.끌어오기(undefined); m.끌어오기({});
+    const 쪼갠것 = 몸통글.replace(/export\s+(function|const)/g, '$1');
+    // eslint-disable-next-line no-new-func
+    const m = new Function(쪼갠것 + '\nreturn { STILL_QUERY, wantsStill, scrollBehavior, 위로, 끌어오기 };')();
+    // ★ 내보낸 값으로도 한 번 더 — 글자가 맞아도 쓰는 곳이 딴 것을 쓸 수 있다
+    if (m.STILL_QUERY !== 바른질의) 몸통FAIL.push('STILL_QUERY 가 ' + 바른질의 + ' 가 아니다 (' + m.STILL_QUERY + ')');
+
+    // ★★ **가짜 창이 질의를 본다.** 「동작 줄이기를 켠 사람」은 **그 질의에만**
+    //    `true` 로 답한다 — 몸통이 딴 것을 물으면 여기서 `false` 가 되어 운다
+    const 창짓기 = (켰나) => {
+      const 창 = {
+        본질의: [],
+        matchMedia: (q) => { 창.본질의.push(q); return { matches: 켰나 && q === 바른질의 }; },
+        scrollTo: (o) => { 창.준것 = o; },
+      };
+      return 창;
+    };
+    const 멈춘창 = 창짓기(true);
+    const 보통창 = 창짓기(false);
+
+    if (m.scrollBehavior(true) !== 'auto') 몸통FAIL.push('scrollBehavior(true) 가 auto 가 아니다');
+    if (m.scrollBehavior(false) !== 'smooth') 몸통FAIL.push('scrollBehavior(false) 가 smooth 가 아니다');
+    if (m.wantsStill(멈춘창) !== true) 몸통FAIL.push('wantsStill 이 켜둔 사람을 못 읽는다 (물은 것: ' + 멈춘창.본질의.join(' · ') + ')');
+    if (m.wantsStill(보통창) !== false) 몸통FAIL.push('wantsStill 이 안 켠 사람을 켠 것으로 읽는다');
+    if (m.wantsStill({}) !== false) 몸통FAIL.push('matchMedia 가 없는 낡은 그릇에서 켠 것으로 읽는다');
+    // **물어보기는 했는가** — 아무것도 안 묻고 `false` 를 주면 위 셋이 다 통과한다
+    if (!멈춘창.본질의.length) 몸통FAIL.push('wantsStill 이 창에 **아무것도 안 묻는다**');
+
+    m.위로({ win: 멈춘창 });
+    if (!멈춘창.준것) 몸통FAIL.push('위로 가 켜둔 사람에게 아무 일도 안 한다');
+    else if (멈춘창.준것.behavior !== 'auto') 몸통FAIL.push('위로 가 켜둔 사람에게 스르륵을 준다');
+    m.위로({ win: 보통창 });
+    if (!보통창.준것 || 보통창.준것.behavior !== 'smooth') 몸통FAIL.push('위로 가 안 켠 사람에게서 스르륵을 뺐다');
+
+    // ★ 손잡이에 날로 꽂혀 이벤트가 들어와도 **일은 되는가** (12/4 에 실제로 났던 꼴)
+    보통창.준것 = null;
+    const 있던창 = globalThis.window;
+    try { globalThis.window = 보통창; m.위로({ type: 'click', target: {} }); }
+    finally { if (있던창 === undefined) delete globalThis.window; else globalThis.window = 있던창; }
+    if (!보통창.준것) 몸통FAIL.push('위로(이벤트) 가 아무 일도 안 한다 — 단추가 죽는다');
+
+    // 끌어오기도 질의를 타는가 — 켠 사람에게 즉시여야 한다
+    let 끌린것 = null;
+    const 가짜자리 = { scrollIntoView: (o) => { 끌린것 = o; } };
+    const 있던창2 = globalThis.window;
+    try { globalThis.window = 멈춘창; m.끌어오기(가짜자리); }
+    finally { if (있던창2 === undefined) delete globalThis.window; else globalThis.window = 있던창2; }
+    if (!끌린것) 몸통FAIL.push('끌어오기 가 아무 일도 안 한다');
+    else if (끌린것.behavior !== 'auto') 몸통FAIL.push('끌어오기 가 켜둔 사람에게 스르륵을 준다');
+
+    // 없는 자리를 줘도 안 터지는가
+    m.끌어오기(null); m.끌어오기(undefined); m.끌어오기({});
   } catch (e) {
     몸통FAIL.push('몸통을 돌려볼 수 없다 — ' + e.message);
   }
   return 몸통FAIL;
 }
-const 몸통FAIL = 몸통재기();
+const 몸통FAIL = 몸통재기(몸통읽기());
 
 // ── ⑤ CSS 전역 막도 지킨다 (근호 ⑶) ──
 const 막FAIL = [];
@@ -296,11 +352,40 @@ const 꼭통과해라 = (이름, 상대, 글) => {
 //    터져서 묶음을 깨면 그 폴더의 다른 자 139개까지 못 본다 — FAIL 보다 나쁘다
 되돌려수 += 1;
 try {
-  const 없을때 = 몸통재기('data/있을리없는몸통.js');
+  const 없을때 = 몸통재기(몸통읽기('data/있을리없는몸통.js'));
   if (!없을때.length) 되돌려FAIL.push('과녁이 없는데 **FAIL 을 안 낸다** — 눈먼 초록이 된다');
 } catch (e) {
   되돌려FAIL.push('과녁이 없으면 **터진다** — 묶음이 거기서 멈춘다 (' + e.message + ')');
 }
+
+// ★★ **몸통을 뒤집어도 우는가** — 근호가 이 구멍으로 들어왔다 (12/4)
+//    「질의 한 낱말」이 이 자의 가장 약한 자리였다. 글자 쪽은 낱말만 보고, 값 쪽은
+//    가짜 창이 질의를 안 봐서 **가운데가 비어 있었다**. 칸으로 박는다
+const 몸통원본 = 몸통읽기();
+const 몸통뒤집기 = (이름, 바꾸기) => {
+  되돌려수 += 1;
+  if (몸통원본 === null) { 되돌려FAIL.push('몸통을 못 읽어 뒤집기를 못 쟀다 — ' + 이름); return; }
+  const 뒤집은것 = 바꾸기(몸통원본);
+  if (뒤집은것 === 몸통원본) { 되돌려FAIL.push('뒤집을 자리를 못 찾았다 — ' + 이름); return; }
+  let 결과;
+  try { 결과 = 몸통재기(뒤집은것); }
+  catch (e) { 되돌려FAIL.push('뒤집으니 **터진다** — ' + 이름 + ' (' + e.message + ')'); return; }
+  if (!결과.length) 되돌려FAIL.push('몸통을 뒤집었는데 **안 운다** — ' + 이름);
+};
+// ★ 근호가 잡은 그 한 낱말. 뒤집히면 **줄인 사람에게 스르륵 · 안 줄인 사람에게 즉시**가 된다
+몸통뒤집기('질의를 no-preference 로 뒤집기',
+  (g) => g.split('prefers-reduced-motion: reduce').join('prefers-reduced-motion: no-preference'));
+몸통뒤집기('질의를 딴 것으로 갈아치우기',
+  (g) => g.split('prefers-reduced-motion: reduce').join('prefers-color-scheme: dark'));
+몸통뒤집기('auto 와 smooth 를 맞바꾸기',
+  (g) => g.replace("still ? 'auto' : 'smooth'", "still ? 'smooth' : 'auto'"));
+몸통뒤집기('wantsStill 을 늘 false 로',
+  (g) => g.replace('return Boolean(win?.matchMedia?.(STILL_QUERY)?.matches);', 'return false;'));
+몸통뒤집기('창에 아무것도 안 묻기',
+  (g) => g.replace('win?.matchMedia?.(STILL_QUERY)?.matches', 'undefined'));
+// 반대쪽 — **멀쩡한 몸통은 안 울어야** 한다 (뒤집기 자가 거꾸로 서지 않았는가)
+되돌려수 += 1;
+if (몸통원본 !== null && 몸통재기(몸통원본).length) 되돌려FAIL.push('멀쩡한 몸통이 울었다');
 
 // ── ★★ 칸별 되돌려 — **한 곳을 되돌리면 그 곳만 우는가** ── (근호 ⑴ · 벼림 2)
 //
