@@ -185,6 +185,62 @@ function 이음새판정({ 줄, 돌리는자있나, 적기 }) {
   돌리는자있나: fs.existsSync(path.join(ROOT, 'backend', 'scripts', 'run-apis.cjs')),
   적기: ok,
 });
+
+// ── ★ **파일이 있는 것으로는 모자랐다 — 빈 몸통이 전부를 삼킨다** ──
+// (12/4 · 벼림 · 근호 검수 FAIL ⓒ)
+//
+// 내가 `&&` 를 닫은 바로 옆에 **같은 꼴이 다시 서 있었다.** 이 자가 보던 것이
+// 「이름이 불리나 + 파일이 있나」라서, `run-apis.cjs` 를 **`// 비웠다` 한 줄로
+// 바꿔도 통과**했다. 근호가 그 상태에서 실제로 돌려 재 줬다 —
+//
+//     node scripts/run-apis.cjs <이름 11개>  → 아무 출력 없음 · 나간 값 0
+//
+// 즉 **`npm run apis` 가 0개를 돌리고 「통과」로 끝난다.** 전에는 `&&` 가 뒤를
+// 삼켰고, 이제는 **빈 몸통이 전부를 삼킨다.** 꼴만 바뀐 10/28 사고다.
+//
+// ★ 근호 권고 ⑴(「돌리는 자가 제 일을 수로 말하게」)만으로는 **이 꼴이 안 닫힌다** —
+// 빈 파일에는 그 수를 말할 코드 자체가 없다. 그래서 ⑵ 쪽으로 닫는다: **이 자가
+// 그 자를 진짜로 돌려 본다.** (⑴ 도 같이 넣었다 — `run-apis` 가 돌린 수와 받은
+// 수가 다르면 스스로 나간 값 1 을 낸다. 거기는 `break`·거르개 버그를 잡는 자리다)
+//
+// 돌리는 자리는 **임시 자리의 사본**이다 — 가짜 자를 공유 트리에 두지 않는다
+// (`os.tmpdir()` + 프로세스 번호 · 12/3 에 자 31개를 그렇게 옮겼다).
+function 돌림판정({ 잰것, 적기 }) {
+  적기('★ 돌리는 자가 받은 이름을 **실제로 돌린다** (가짜 셋을 먹여 봤다)', 잰것.돌린수, 3);
+  적기('  하나가 FAIL 하면 나간 값이 1 이다', 잰것.나간값, 1);
+  적기('  ★ 앞이 FAIL 해도 **뒤 자가 돈다** (`&&` 가 아니다)', 잰것.마지막돌았나, true);
+}
+
+/** `run-apis.cjs` 사본을 임시 자리에 두고 **가짜 자 셋**을 먹여 본다 */
+function 돌려보기() {
+  const os = require('os');
+  const { spawnSync } = require('child_process');
+  const 방 = fs.mkdtempSync(path.join(os.tmpdir(), 'suitepair-' + process.pid + '-'));
+  try {
+    const 원본 = path.join(ROOT, 'backend', 'scripts', 'run-apis.cjs');
+    if (!fs.existsSync(원본)) return { 돌린수: null, 나간값: null, 마지막돌았나: null, 까닭: '그 자가 없다' };
+    fs.copyFileSync(원본, path.join(방, 'run-apis.cjs'));
+    const 끝표 = 'ZZZ마지막이돌았다ZZZ';
+    fs.writeFileSync(path.join(방, 'check-zzz-a.cjs'), 'process.exit(0);\n');
+    fs.writeFileSync(path.join(방, 'check-zzz-b.cjs'), 'process.exit(1);\n');
+    fs.writeFileSync(path.join(방, 'check-zzz-c.cjs'), 'console.log("' + 끝표 + '");process.exit(0);\n');
+    const r = spawnSync(process.execPath,
+      [path.join(방, 'run-apis.cjs'), 'check-zzz-a.cjs', 'check-zzz-b.cjs', 'check-zzz-c.cjs'],
+      { encoding: 'utf-8' });
+    const 글 = (r.stdout || '') + (r.stderr || '');
+    const m = 글.match(/돌린 자 (\d+)/);
+    return {
+      돌린수: m ? Number(m[1]) : 0,
+      나간값: r.status,
+      마지막돌았나: 글.includes(끝표),
+    };
+  } finally {
+    // ★ 가짜 자를 **반드시** 걷는다 — 남기면 다음 사람이 그것을 자로 센다
+    try { fs.rmSync(방, { recursive: true, force: true }); } catch { /* 지우기는 곁두리다 */ }
+  }
+}
+
+돌림판정({ 잰것: 돌려보기(), 적기: ok });
 // ── 되돌려 FAIL ──
 if (되돌려) {
   console.log('\n── 되돌려 FAIL — 일부러 어긋낸 꼴을 먹인다 ──');
@@ -293,6 +349,28 @@ if (되돌려) {
     울어야한다('★ 돌리는 자가 파일로 없으면 **그 칸만** 빨개진다',
       (자없음.find(([이름]) => /파일로 있다/.test(이름)) || [])[1] === false
       && 자없음.filter(([, 통과]) => !통과).length === 1);
+  }
+  // ⑼ ★ **빈 몸통·멈추는 몸통을 먹이면 우는가** (12/4 · 벼림 · 근호 FAIL ⓒ)
+  {
+    const 재기 = (잰것) => {
+      const 칸 = [];
+      돌림판정({ 잰것, 적기: (이름, 얻은, 바란) => 칸.push([이름, JSON.stringify(얻은) === JSON.stringify(바란)]) });
+      return 칸;
+    };
+    const 빈몸통 = 재기({ 돌린수: 0, 나간값: 0, 마지막돌았나: false });
+    울어야한다('★ 판정이 셋 다 돈다 (몸통에서 하나를 걷으면 이 칸이 운다)', 빈몸통.length === 3);
+    울어야한다('★ **빈 몸통**(0개를 돌리고 통과)을 먹이면 셋 다 빨개진다 — 근호 FAIL ⓒ',
+      빈몸통.every(([, 통과]) => !통과));
+    const 멈추는몸통 = 재기({ 돌린수: 2, 나간값: 1, 마지막돌았나: false });
+    울어야한다('★ **앞이 FAIL 하면 멈추는 몸통**(`&&` 꼴)을 먹이면 그 두 칸이 빨개진다',
+      멈추는몸통.filter(([, 통과]) => !통과).length === 2
+      && (멈추는몸통.find(([이름]) => /뒤 자가 돈다/.test(이름)) || [])[1] === false);
+    const 없는자 = 재기({ 돌린수: null, 나간값: null, 마지막돌았나: null });
+    울어야한다('★ 그 자가 **아예 없으면** 셋 다 빨개진다 (못 쟀는데 통과로 안 샌다)',
+      없는자.every(([, 통과]) => !통과));
+    const 지금 = 재기({ 돌린수: 3, 나간값: 1, 마지막돌았나: true });
+    조용해야한다('★ 지금 꼴(셋을 돌리고 뒤까지 간다)을 먹이면 셋 다 조용하다',
+      지금.length === 3 && 지금.every(([, 통과]) => 통과));
   }
 }
 

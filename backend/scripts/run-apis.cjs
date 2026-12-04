@@ -76,4 +76,17 @@ for (const f of 실패) console.log('  FAIL  ' + f);
 for (const f of 터진것) console.log('  터짐  ' + f);
 console.log(줄);
 console.log(실패.length + 터진것.length === 0 ? '모두 통과' : '위의 것을 보라 — 뒤 자들도 다 돌았다');
+// ★ **제 일을 했는지 수로 말한다** (12/4 · 근호 권고 ⑴).
+// 돌린 수가 받은 수와 다르면 — 거르개나 `break` 가 끼어 조용히 덜 돈 것이다.
+// (빈 몸통 꼴은 이 줄로 **안 닫힌다** — 빈 파일에는 이 수를 말할 코드가 없다.
+//  그것은 `check-suitepair` 가 **이 자를 진짜로 돌려 봐서** 잡는다)
+//
+// ★ 이 두 줄을 `node -e` 로 적다가 **껍데기가 백틱 안을 명령으로 삼켰다**(12/4).
+// 낱말이 조용히 사라진 채 커밋될 뻔했다 — `shell-eats-backslash` 의 백틱 꼴이다.
+// 글은 **파일로 써서** 넣는다.
+const 돈수 = 통과.length + 실패.length + 터진것.length;
+if (돈수 !== 이름들.length) {
+  console.log('✗ 받은 ' + 이름들.length + '개 중 ' + 돈수 + '개만 돌았다 — 조용히 덜 돈 것이다');
+  process.exit(1);
+}
 process.exit(실패.length + 터진것.length === 0 ? 0 : 1);
