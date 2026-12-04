@@ -1,6 +1,7 @@
 // **나간 뒤에 앞 사람 것이 다시 꽂히지 않는가** (2026-11-04).
 //
-//   npm run handoff     (npm run check 에도 들어 있다)
+//   npm run handoff             (npm run check 에도 들어 있다)
+//   npm run handoff -- --되돌려   세대 검사를 끈 세상에서 이 자가 우는지 본다
 //
 // ── 무엇을 보는가 ──
 //
@@ -34,6 +35,12 @@ const ok = (name, got, want) => {
   if (!pass) bad += 1;
   console.log((pass ? 'OK   ' : 'FAIL ') + name + ' → ' + JSON.stringify(got)
     + (pass ? '' : ' (기대: ' + JSON.stringify(want) + ')'));
+};
+
+/** 되돌려 쪽 칸 — **울어야 한다**는 말을 수로 센다 (`ok` 와 같은 `bad` 를 쓴다) */
+const 울어야한다 = (무엇, 참인가) => {
+  if (!참인가) bad += 1;
+  console.log((참인가 ? 'OK   ' : 'FAIL ') + 무엇);
 };
 
 // ── 브라우저 흉내 ──
@@ -92,6 +99,31 @@ esbuild.buildSync({
   entryPoints: ['src/store/session.js'], bundle: true, format: 'cjs',
   outfile: sessPath, platform: 'node', logLevel: 'silent',
 });
+// ── ★ **되돌려: 세대 검사를 꺼 본다** ── (2026-12-04 · 벼림 · 근호 155 순서 1번)
+//
+// 이 자는 저장소를 **진짜로 돌려** 「받는 중에 나갔다」를 재는데, **되돌려가 없었다.**
+// 그러면 이 자의 통과는 「지금 맞다」만 말하고 **「지킨다」를 말하지 않는다** —
+// 누가 저장소에서 `if (!isSameSession(mine)) return` 을 걷어도 이 자가 울지 모른다.
+//
+// ★ **칸을 베껴 두 벌로 만들지 않는다.** 아래 `--되돌려` 는 **이 파일 자신을
+// 다시 돌린다** — 한 번은 그대로(대조군), 한 번은 `HANDOFF_REVERT=1` 로. 그 깃발이
+// 서면 **세대 번들의 식 한 줄**(`mine === epoch`)을 `true` 로 바꿔 끼운다. 즉
+// **세대 검사가 늘 「같은 사람」이라고 답하는 세상**을 만들고, 그 세상에서 이 자의
+// 칸들이 빨개지는지 본다. 판정 칸은 **한 벌**이고 먹이는 세상만 둘이다.
+//
+// ★ 과녁과 보는 손이 **다른 파일**이다 — 독은 `src/store/session.js` 를 번들한
+// **임시 사본**에만 넣는다(공유 트리의 소스는 안 만진다). 제 글을 제가 읽는
+// 순환이 아니다.
+if (process.env.HANDOFF_REVERT === '1') {
+  const 독 = fs.readFileSync(sessPath, 'utf-8');
+  const 과녁 = 'mine === epoch';
+  if (!독.includes(과녁)) {
+    console.log('터졌다: 되돌림 과녁(`' + 과녁 + '`)을 세대 번들에서 못 찾았다 — 식이 바뀌었으면 이 줄을 고쳐라');
+    process.exit(1);
+  }
+  fs.writeFileSync(sessPath, 독.replace(과녁, 'true /* 되돌림: 세대 검사를 껐다 */'), 'utf-8');
+  console.log('※ 되돌림 — 세대 검사를 끈 사본으로 돈다 (아래에 FAIL 이 있어야 한다)');
+}
 const sess = require(sessPath);
 
 const swap = {
@@ -536,6 +568,37 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
     const note = fs.readFileSync('src/store/noteStore.js', 'utf-8');
     ok('noteStore — 어느 달의 답인지 보고 버린다', /loadedMonth !== mine/.test(note), true);
     ok('  로그아웃이 그 달을 비운다', /resetNoteCache[\s\S]{0,80}loadedMonth = null/.test(note), true);
+
+    // ── ★ 되돌려 FAIL — 저를 두 번 돌려 **어느 칸이 우는지**까지 적는다 ──
+    if (process.argv.includes('--되돌려') && process.env.HANDOFF_REVERT !== '1') {
+      console.log('');
+      console.log('── 되돌려 FAIL — 세대 검사를 끈 세상에서 이 자가 우는가 ──');
+      const { spawnSync } = require('child_process');
+      const 돌리기 = (독인가) => {
+        const r = spawnSync(process.execPath, [__filename], {
+          encoding: 'utf-8',
+          env: { ...process.env, HANDOFF_REVERT: 독인가 ? '1' : '0' },
+        });
+        const 글 = (r.stdout || '') + (r.stderr || '');
+        const 운칸 = [...글.matchAll(/^FAIL (.+?) →/gm)].map((m) => m[1].trim());
+        return { 나간값: r.status, 운칸, 글 };
+      };
+      const 대조 = 돌리기(false);
+      울어야한다('★ 대조군 — 그대로 돌리면 조용하다 (나간 값 0 · FAIL 0)',
+        대조.나간값 === 0 && 대조.운칸.length === 0);
+      const 독 = 돌리기(true);
+      울어야한다('★ 세대 검사를 끄면 이 자가 운다 (나간 값 1)', 독.나간값 === 1);
+      울어야한다('★ 우는 칸이 하나가 아니다 — 여러 자리가 같이 막고 있었다', 독.운칸.length >= 3);
+      // ★ **어느 칸이 우는지를 글자로 박는다** — 수만 세면 다음 사람이 「무엇을
+      // 지키는 수」인지 모른다
+      울어야한다('  ⑴ 세대 칸이 운다 (사람이 바뀌면 앞 세대는 남이 된다)',
+        독.운칸.some((n) => /앞 세대는 남이 된다/.test(n)));
+      울어야한다('  ⑵ 받는 중에 나간 자리가 운다 (앞 사람 것이 다시 꽂힌다)',
+        독.운칸.some((n) => /꽂|들어오지 않는다|비어 있다|남지 않는다/.test(n)));
+      console.log('       ★ 모집단 — 독을 넣은 판에서 운 칸 ' + 독.운칸.length + '개:');
+      for (const n of 독.운칸.slice(0, 12)) console.log('         · ' + n);
+      if (독.운칸.length > 12) console.log('         … 그리고 ' + (독.운칸.length - 12) + '개 더');
+    }
 
     console.log('');
     if (bad > 0) { console.log(bad + '건 실패'); process.exit(1); }
