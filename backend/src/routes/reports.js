@@ -42,7 +42,18 @@ const STATUSES = ['received', 'checking', 'done', 'held'];
 const META_FIELDS = { screen: 20, freq: 20, workaround: 20 };
 
 // 기기 정보. 사용자가 체크했을 때만 온다. 재현에 쓰는 값이라 짧게만 받는다
-const DEVICE_FIELDS = { appVersion: 20, browser: 200 };
+// ── ★ **판 번호가 잘리면 제보를 짚을 수 없다** ── (2026-12-04 · 벼림)
+//
+// 제보에 붙는 글자는 `<버전>+<짧은 해시>` 다(`frontend/src/data/appVersion.js`).
+// 선이 **20** 이었는데 그러면 **`99.99.99` + 12자 해시 = 21자**로 **잘린다** —
+// 잘린 판 번호로는 어느 배포에서 난 일인지 못 짚는다.
+//
+// ★ git 의 짧은 해시는 **저장소가 커지면 자릿수를 늘린다.** 이 집은 오늘(12/4)
+// **7자 → 8자**로 넘어갔고(그 때문에 `check-changelog` 가 터졌다) 큰 저장소는
+// 10~12자를 쓴다. 그래서 `99.99.99`(8) + `+`(1) + **12자** = 21 을 담을 수 있게
+// **28** 로 넓힌다(여유 7). `check-version` 이 이 수를 **여기서 읽어** 견준다 —
+// 두 벌로 적지 않는다.
+const DEVICE_FIELDS = { appVersion: 28, browser: 200 };
 
 function pick(raw, spec) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
