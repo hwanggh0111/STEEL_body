@@ -349,11 +349,16 @@ function 되돌려(조용히 = false) {
           .every((v) => 자등록인가(v) === false));
       보다('빈 값·글자가 아닌 것은 비키지 않는다',
         ['', '   ', null, undefined, 42, {}].every((v) => 자등록인가(v) === false));
+      // ★ 닿는 열쇠는 **`render.yaml` 에서 끌어온 것**이다 — 목록을 여기 베끼면
+      // 자가 제 사본을 보게 되고, `render.yaml` 이 바뀌어도 자만 모른다
+      보다('★ 닿는 열쇠를 `render.yaml` 에서 끌어왔다 (`npm install` · `npm run build`)',
+        (() => { const s = 닿는열쇠(); return !!s && s.has('postinstall') && s.has('build') && s.has('prebuild'); })());
       보다('★ 빌드 열쇠는 **이름으로** 막는다 — 값이 자 등록처럼 보여도',
-        ['build', 'prebuild', 'postinstall', 'preinstall', 'prepare', 'start', 'prestart']
-          .every((k) => 빌드열쇠.has(k))
-        && JSON깎기('{"scripts":{"prebuild":"node scripts/check-foo.cjs"}}')
-          !== JSON깎기('{"scripts":{"prebuild":"node scripts/check-bar.cjs"}}'));
+        JSON깎기('{"scripts":{"prebuild":"node scripts/check-foo.cjs"}}')
+        !== JSON깎기('{"scripts":{"prebuild":"node scripts/check-bar.cjs"}}'));
+      보다('  자·개발용 열쇠는 **그대로 비켜진다** (거꾸로도 잰다 · 근호 검수 ⑵)',
+        JSON깎기('{"scripts":{"check":"node scripts/check-a.cjs"}}')
+        === JSON깎기('{"scripts":{"check":"node scripts/check-b.cjs"}}'));
       // ── ★ 되돌려 — 근호의 재현을 자로 굳힌다 ──
       const 램 = (n) => JSON.stringify({
         name: 'b',
@@ -485,15 +490,47 @@ const 앱밖인가 = (f) => /^(agents\/|docs\/|README|\.github\/|scripts\/|[\w.-
 //      인 항목만 비킨다. 하나라도 다른 명령이 끼면 **견준다**
 //   ⑵ 그래도 **빌드 열쇠는 이름으로 막는다** — 값이 자 등록처럼 보여도 비키지 않는다
 //      (`prebuild` 에 자를 걸어 두면 그것은 **빌드를 막는 자**이고 라이브에 닿는다)
-/** 라이브에 닿는 열쇠 — 값이 무엇이든 비키지 않는다 */
-// ★ `start` 류도 넣는다. **Render 는 이 줄을 안 읽는다** — `startCommand` 가 `node` 를
-// 직접 부른다(내가 재서 확인했고, 근호에게 「Render 가 `start` 를 쓴다」고 한 말은
-// **철회한다**). 그래도 견주는 쪽에 두는 까닭 둘 — ⑴ 같은 값이 `render.yaml` 과
-// `package.json` **두 자리**에 적혀 있어(램 한도 320) 어긋나면 로컬과 라이브가 다른
-// 램으로 돈다 ⑵ 비키는 쪽을 좁히는 **비용이 거의 0**이다. 거짓 PASS 를 막는 쪽으로
-// 기운다 — 이 자의 비대칭과 같은 결이다
-const 빌드열쇠 = new Set(['build', 'prebuild', 'postbuild', 'postinstall', 'preinstall',
-  'prepare', 'start', 'prestart', 'poststart']);
+// ── ★ **닿는 열쇠를 목록으로 박지 않는다 — `render.yaml` 에서 끌어온다** ──
+//    (2026-12-04 · 근호 권고)
+//
+// 처음에는 `['build','prebuild','postinstall',…]` 로 **적어** 뒀다. 근호가 그 길을
+// 짚었다: 「**목록으로 박지 말고 `render.yaml` 이 실제로 부르는 것에서 끌어와라** —
+// 목록을 적는 길은 또 잊는다(오늘 우리 둘이 그걸로 틀렸다)」. 맞는 말이다.
+// 「이름을 하나 더 적는」 길은 이 집에서 **다섯 번** 났고, 오늘 공지 꼬리표(`자`)에서
+// 또 났다.
+//
+// 끌어오는 법 — `render.yaml` 의 명령 글에서
+//   · `npm install` / `npm ci`  → `preinstall` · `install` · `postinstall` · `prepare`
+//   · `npm run X`               → `X` · `preX` · `postX`
+//   · `npm start` 류             → 그 열쇠와 `pre`/`post`
+//
+// ★ **`start` 는 이 집합에 안 든다** — `startCommand` 가 `node` 를 직접 부르기
+// 때문이다(근호에게 「Render 가 `start` 를 쓴다」고 한 내 말은 **철회한다**).
+// 그래도 `start` 의 **값**은 자 등록 꼴이 아니므로 `자등록인가` 가 false 를 내어
+// **그 줄은 그대로 견준다** — 근호가 먹인 램 320→256 이 그렇게 잡힌다.
+//
+// ★★ **못 읽으면 `null` 이고, 그때는 `scripts` 를 아예 안 비킨다.** 비대칭이 여기도
+// 선다 — 자가 모르는 만큼 「글자 있음」 쪽으로 기운다
+let _닿는열쇠 = undefined;
+function 닿는열쇠() {
+  if (_닿는열쇠 !== undefined) return _닿는열쇠;
+  _닿는열쇠 = null;
+  try {
+    const y = fs.readFileSync(path.join(ROOT, 'render.yaml'), 'utf8');
+    const s = new Set();
+    if (/npm\s+(?:install|ci)\b/.test(y)) {
+      for (const k of ['preinstall', 'install', 'postinstall', 'prepare']) s.add(k);
+    }
+    for (const m of y.matchAll(/npm\s+run\s+([\w:.-]+)/g)) {
+      s.add(m[1]); s.add('pre' + m[1]); s.add('post' + m[1]);
+    }
+    for (const m of y.matchAll(/npm\s+(start|test|stop|restart)\b/g)) {
+      s.add(m[1]); s.add('pre' + m[1]); s.add('post' + m[1]);
+    }
+    if (s.size) _닿는열쇠 = s;      // 하나도 못 끌어왔으면 `null` 로 둔다 (안 비킨다)
+  } catch { /* 못 읽으면 null */ }
+  return _닿는열쇠;
+}
 /** 값이 **자 등록**뿐인가 — `node (…/)?scripts/check-….cjs` 들을 `&&` 로 이은 것 */
 const 자등록인가 = (값) => {
   if (typeof 값 !== 'string' || !값.trim()) return false;
@@ -517,9 +554,11 @@ const 자등록인가 = (값) => {
 function JSON깎기(글) {
   const o = JSON.parse(글);
   if (o && o.scripts && typeof o.scripts === 'object') {
+    const 닿 = 닿는열쇠();
+    if (닿 == null) return JSON.stringify(o);     // ★ 못 끌어왔으면 **아예 안 비킨다**
     const 남긴다 = {};
     for (const [k, v] of Object.entries(o.scripts)) {
-      if (빌드열쇠.has(k) || !자등록인가(v)) 남긴다[k] = v;   // ★ 비키는 쪽이 좁다
+      if (닿.has(k) || !자등록인가(v)) 남긴다[k] = v;   // ★ 비키는 쪽이 좁다
     }
     o.scripts = 남긴다;
   }
