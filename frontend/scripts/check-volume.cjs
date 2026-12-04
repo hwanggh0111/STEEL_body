@@ -23,11 +23,41 @@ const esbuild = require('esbuild');
 const fs = require('fs');
 const path = require('path');
 
+// ── ★ **되돌려: 지키는 선을 하나씩 걷어 본다** ── (2026-12-04 · 벼림 · 근호 155 순서)
+// 이 자는 `partVolume` 을 **진짜로 돌려** 부위별 총량 선을 재는데 **되돌려가 없었다.**
+// 그러면 통과가 「지금 맞다」만 말하고 **「지킨다」를 말하지 않는다.**
+// 
+// 지키는 선 — **0세트·0회는 총량이 아니다 · 앞날은 아직 한 것이 아니다 ·
+// 안 끝난 주는 선의 점이 아니다 · 점 하나로는 선을 안 그린다.**
+// 그 넷이 무너지면 사람이 **제 운동량을 거짓으로 읽는다**(다음 주 무게를 그 수로 정한다).
+//
+// ★ 칸을 베껴 두 벌로 만들지 않는다 — `--되돌려` 는 **이 파일 자신을** 대조군 +
+// 독만큼 돌린다. 독은 **번들한 임시 사본의 글자**만 바꾼다(소스는 안 만진다).
+// 과녁과 보는 손이 **다른 파일**이라 순환이 아니고, 과녁 글자가 없으면 **터진다** —
+// 식이 바뀌는 날 되돌려가 조용히 통과하지 않는다.
+const 독들 = {
+  '1': { 이름: "0세트·0회도 총량으로 센다", 과녁: "if (sets <= 0 || reps <= 0) return null;", 바꿈: "if (false) return null;" },
+  '2': { 이름: "앞날(미래 날짜)도 센다", 과녁: "if (today && date > today) continue;", 바꿈: "if (false) continue;" },
+  '3': { 이름: "안 끝난 이번 주도 선의 점으로 센다", 과녁: "if (thisWeek && wk === thisWeek) continue;", 바꿈: "if (false) continue;" },
+  '4': { 이름: "점 하나로도 선을 그린다 (2주 → 1주)", 과녁: ">= 2)", 바꿈: ">= 1)" },
+};
+const 독번호 = process.env.VOLUME_REVERT || null;
 const bundle = (entry, out) => {
   esbuild.buildSync({
     entryPoints: [entry], bundle: true, format: 'cjs', outfile: out,
     platform: 'node', logLevel: 'silent',
   });
+  // ★ 독은 **이 사본에만** 넣는다
+  if (독번호 && 독들[독번호] && /partVolume/.test(entry)) {
+    const 독 = 독들[독번호];
+    const 글 = fs.readFileSync(out, 'utf-8');
+    if (!글.includes(독.과녁)) {
+      console.log('터졌다: 되돌림 과녁을 번들에서 못 찾았다 — ' + 독.이름);
+      process.exit(1);
+    }
+    fs.writeFileSync(out, 글.replace(독.과녁, 독.바꿈), 'utf-8');
+    console.log('※ 되돌림 ' + 독번호 + ' — ' + 독.이름 + ' (아래에 FAIL 이 있어야 한다)');
+  }
   const m = require(path.resolve(out));
   fs.unlinkSync(out);
   return m;
@@ -115,6 +145,28 @@ ok('  선도 한 주뿐이다 (같은 셈이다)',
 ok('  앞날 기록은 안 센다 (등이 안 들어온다)', V.volumeParts(W, TODAY).includes('등'), false);
 // 「두 주 이상」은 앞날을 빼고 센 뒤에도 지켜야 한다 — 등은 한 주뿐이라 어느 쪽이든 안 그린다.
 // **앞날을 버리는 것**은 선 쪽에서 본다(아래 `volumeTrend`)
+
+// ── ★ **위 칸은 빈 칸이었다** ── (2026-12-04 · 벼림 · 되돌려가 찾았다)
+//
+// 「등은 한 주뿐이라 **어느 쪽이든** 안 그린다」 — 그 말이 그대로 이 칸의 구멍이다.
+// 앞날을 버리는 줄(`if (today && date > today) continue;`)을 **걷어도 답이 안 바뀌니**
+// 그 칸은 아무것도 지키지 않는다. 되돌려를 붙이자 **독 2 가 울지 않아** 드러났다.
+//
+// 그래서 **답이 바뀌는 자리**로 다시 세운다 — 앞날에 **두 주**를 둔다. 앞날을 세면
+// 「등」이 **그릴 부위로 들어오고**, 안 세면 안 들어온다. 그러면 이 칸이 그 줄을 지킨다.
+//
+// ★ 둘째 칸이 **모집단**이다 — 오늘을 안 주면 「등」이 **실제로 들어오는지**를 본다.
+// 그 줄이 없으면 첫째 칸은 「언제나 참」일 수 있다(지금 고친 그 꼴이다).
+const FUTURE = {
+  '2026-10-28': [{ exercise: '벤치프레스', weight: 60, sets: 4, reps: 10 }],   // 지난 주 (가슴)
+  '2026-10-21': [{ exercise: '벤치프레스', weight: 55, sets: 4, reps: 10 }],   // 그 앞 주 (가슴)
+  '2027-01-05': [{ exercise: '데드리프트', weight: 140, sets: 5, reps: 5 }],   // ★ 앞날 1주 (등)
+  '2027-01-12': [{ exercise: '데드리프트', weight: 145, sets: 5, reps: 5 }],   // ★ 앞날 2주 (등)
+};
+ok('★ 앞날에 두 주가 있어도 그 부위는 안 그린다 (앞날은 아직 한 것이 아니다)',
+  V.volumeParts(FUTURE, TODAY), ['가슴']);
+ok('  ★ 모집단 — 오늘을 안 주면 그 부위가 **실제로 들어온다** (위 칸이 빈 칸이 아니다)',
+  V.volumeParts(FUTURE, null).includes('등'), true);
 ok('  오늘을 안 주면 앞날도 선에 든다',
   V.volumeTrend(W, '등', {}).rows.map((r) => r.week), ['2027-01-04']);
 ok('  오늘을 주면 그 점이 사라진다', V.volumeTrend(W, '등', { today: TODAY }).rows, []);
@@ -203,6 +255,33 @@ ok('  그릴 부위가 없으면 아무것도 안 그린다', /length === 0\) re
 // 그리는 자는 이미 있다 — 새로 만들지 않는다
 ok('그리는 자를 다시 만들지 않았다', /from '\.\/charts\/LineChart'/.test(ui), true);
 
+// ── ★ 되돌려 FAIL — 저를 여러 번 돌려 **독마다 어느 칸이 우는지** 적는다 ──
+if (process.argv.includes('--되돌려') && !독번호) {
+  console.log('');
+  console.log('── 되돌려 FAIL — 지키는 선을 하나씩 걷어 본다 ──');
+  const 울어야한다 = (무엇, 참인가) => {
+    if (!참인가) bad += 1;
+    console.log((참인가 ? 'OK   ' : 'FAIL ') + 무엇);
+  };
+  const { spawnSync } = require('child_process');
+  const 돌리기 = (번호) => {
+    const r = spawnSync(process.execPath, [__filename],
+      { encoding: 'utf-8', env: { ...process.env, VOLUME_REVERT: 번호 || '' } });
+    const 글 = (r.stdout || '') + (r.stderr || '');
+    return { 나간값: r.status, 운칸: [...글.matchAll(/^FAIL (.+?) →/gm)].map((m) => m[1].trim()) };
+  };
+  const 대조 = 돌리기(null);
+  울어야한다('★ 대조군 — 그대로 돌리면 조용하다 (나간 값 0 · FAIL 0)',
+    대조.나간값 === 0 && 대조.운칸.length === 0);
+  for (const 번호 of Object.keys(독들)) {
+    const 결 = 돌리기(번호);
+    울어야한다('★ 독 ' + 번호 + ' — ' + 독들[번호].이름
+      + ' → 운다 (나간 값 ' + 결.나간값 + ' · 운 칸 ' + 결.운칸.length + '개)',
+      결.나간값 === 1 && 결.운칸.length > 0);
+    for (const n of 결.운칸.slice(0, 4)) console.log('         · ' + n);
+    if (결.운칸.length > 4) console.log('         … 그리고 ' + (결.운칸.length - 4) + '개 더');
+  }
+}
 console.log('');
 if (bad > 0) { console.log(bad + '건 실패'); process.exit(1); }
 console.log('다 통과');
