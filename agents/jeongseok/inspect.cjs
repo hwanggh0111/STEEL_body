@@ -325,6 +325,49 @@ function 되돌려(조용히 = false) {
         느슨('', '') === true && 해시같나('', '') === false);
     }
 
+    // ── ★ **`scripts` 칸을 통째로 비키면 라이브 변화가 비켜진다** ──
+    //    (2026-12-04 · 정석 · **근호가 커밋을 만들어 받아냈다** · `c7da212` FAIL)
+    //
+    // 근호가 딴 작업나무에서 `backend/package.json` 의 `start` 를
+    // `--max-old-space-size=320` → `256` 으로 바꾼 **커밋**을 만들어 먹였더니, 이 자가
+    // 「주석·`scripts` 칸만 1개 — **라이브에 과녁이 없다**」로 비켰다. 내가 이 자를
+    // 세울 때 「`scripts` 안에 라이브에 닿는 것이 들어가는 날」을 스스로 적어 뒀는데,
+    // **그 날이 오늘이 아니라 이미 지나 있었다.**
+    //
+    // ★ 미커밋으로는 안 재진다 — 이 자는 `build.json 판..HEAD` 의 **커밋된 창**을 본다.
+    // 근호의 1판이 미커밋으로 먹여 과녁을 못 집었다. **되돌려는 커밋으로 먹인다.**
+    {
+      보다('★ `start` 줄은 자 등록이 아니다 — **견준다** (근호가 먹인 그 줄)',
+        자등록인가('node --max-old-space-size=320 --optimize-for-size src/index.js') === false);
+      보다('자 등록 한 줄은 비킨다', 자등록인가('node scripts/check-window.cjs') === true);
+      보다('자 묶음(`&&` 로 이은 것)도 비킨다',
+        자등록인가('node scripts/check-odd-api.cjs && node scripts/check-shield.cjs') === true);
+      보다('★ 자와 빌드가 **섞이면 견준다** (하나라도 다른 명령이 끼면 안 비킨다)',
+        자등록인가('node scripts/check-foo.cjs && npm run build') === false);
+      보다('관문·생성기·빌드는 견준다',
+        ['node ../scripts/run-checks.cjs', 'node scripts/gen-changelog.mjs', 'vite build']
+          .every((v) => 자등록인가(v) === false));
+      보다('빈 값·글자가 아닌 것은 비키지 않는다',
+        ['', '   ', null, undefined, 42, {}].every((v) => 자등록인가(v) === false));
+      보다('★ 빌드 열쇠는 **이름으로** 막는다 — 값이 자 등록처럼 보여도',
+        ['build', 'prebuild', 'postinstall', 'preinstall', 'prepare', 'start', 'prestart']
+          .every((k) => 빌드열쇠.has(k))
+        && JSON깎기('{"scripts":{"prebuild":"node scripts/check-foo.cjs"}}')
+          !== JSON깎기('{"scripts":{"prebuild":"node scripts/check-bar.cjs"}}'));
+      // ── ★ 되돌려 — 근호의 재현을 자로 굳힌다 ──
+      const 램 = (n) => JSON.stringify({
+        name: 'b',
+        scripts: { start: `node --max-old-space-size=${n} src/index.js`, window: 'node scripts/check-window.cjs' },
+      });
+      const 옛깎기 = (글) => { const o = JSON.parse(글); delete o.scripts; return JSON.stringify(o); };
+      보다('★ 되돌려: `delete o.scripts` 는 램 한도 **320→256 을 못 본다** (그 거짓 PASS 다)',
+        옛깎기(램(320)) === 옛깎기(램(256)));
+      보다('  지금 꼴은 그것을 **본다**', JSON깎기(램(320)) !== JSON깎기(램(256)));
+      보다('  그러면서 **자 등록만 늘어난 것은 안 본다** (비킴이 살아 있다)',
+        JSON깎기('{"name":"b","scripts":{"a":"node scripts/check-a.cjs"}}')
+        === JSON깎기('{"name":"b","scripts":{"a":"node scripts/check-a.cjs","b":"node scripts/check-b.cjs"}}'));
+    }
+
     // ── ★ **먹힌 백슬래시 자** ── (12/3 · 근호가 류를 열었다)
     //
     // 울어야 하는 셋 · 조용해야 하는 넷을 먹인다. **조용해야 하는 쪽이 더 중요하다** —
@@ -422,6 +465,67 @@ const 공지물인가 = (f) => 생성물.includes(f);
 // **모르는 새 경로의 기본값은 PASS 가 아니라 READ** 다.
 const 앱밖인가 = (f) => /^(agents\/|docs\/|README|\.github\/|scripts\/|[\w.-]+\/scripts\/)/.test(f);
 /** 창 안 파일 중 **앱 코드에 닿는 것**. 공지 산출물은 코드가 아니다 */
+// ── ★ **`scripts` 칸을 통째로 비키면 빌드가 비켜진다** ── (2026-12-04 · 정석)
+//
+// 아래 `글자바뀌었나` 의 JSON 갈래가 `delete o.scripts` 로 **칸 전체**를 비켰다.
+// 자를 등록하는 줄은 라이브에 안 닿으니 맞는 뜻인데, **그 칸에는 라이브에 닿는
+// 열쇠도 산다.** `render.yaml` 을 읽어 쟀다 —
+//
+//     buildCommand: cd frontend && npm install && npm run build && cd ../backend && npm install
+//     startCommand: cd backend && node --max-old-space-size=320 … src/index.js
+//
+// ★ **`start` 는 안 쓴다** — `startCommand` 가 `node` 를 직접 부른다(내가 근호에게
+// 「Render 가 `start` 를 쓴다」고 말했는데 **틀렸다.** 재서 철회한다). 그러나
+// `npm install` 과 `npm run build` 는 쓰므로 **`build` · `prebuild` · `postinstall` ·
+// `preinstall` · `prepare` 는 라이브에 닿는다.** 그것이 바뀐 커밋을 「글자 안 바뀜」
+// 으로 세면 **거짓 PASS** 다.
+//
+// 그래서 두 겹으로 좁힌다 —
+//   ⑴ **값이 자 등록 꼴**(`node …scripts/check-*.cjs` 들만, `&&` 로 이은 묶음 포함)
+//      인 항목만 비킨다. 하나라도 다른 명령이 끼면 **견준다**
+//   ⑵ 그래도 **빌드 열쇠는 이름으로 막는다** — 값이 자 등록처럼 보여도 비키지 않는다
+//      (`prebuild` 에 자를 걸어 두면 그것은 **빌드를 막는 자**이고 라이브에 닿는다)
+/** 라이브에 닿는 열쇠 — 값이 무엇이든 비키지 않는다 */
+// ★ `start` 류도 넣는다. **Render 는 이 줄을 안 읽는다** — `startCommand` 가 `node` 를
+// 직접 부른다(내가 재서 확인했고, 근호에게 「Render 가 `start` 를 쓴다」고 한 말은
+// **철회한다**). 그래도 견주는 쪽에 두는 까닭 둘 — ⑴ 같은 값이 `render.yaml` 과
+// `package.json` **두 자리**에 적혀 있어(램 한도 320) 어긋나면 로컬과 라이브가 다른
+// 램으로 돈다 ⑵ 비키는 쪽을 좁히는 **비용이 거의 0**이다. 거짓 PASS 를 막는 쪽으로
+// 기운다 — 이 자의 비대칭과 같은 결이다
+const 빌드열쇠 = new Set(['build', 'prebuild', 'postbuild', 'postinstall', 'preinstall',
+  'prepare', 'start', 'prestart', 'poststart']);
+/** 값이 **자 등록**뿐인가 — `node (…/)?scripts/check-….cjs` 들을 `&&` 로 이은 것 */
+const 자등록인가 = (값) => {
+  if (typeof 값 !== 'string' || !값.trim()) return false;
+  const 조각들 = 값.split('&&').map((x) => x.trim()).filter(Boolean);
+  if (!조각들.length) return false;
+  return 조각들.every((x) => {
+    const 토큰 = x.split(' ').filter(Boolean);
+    if (토큰.length < 2 || 토큰[0] !== 'node') return false;
+    const 길 = 토큰[1];
+    const 자리 = (길.startsWith('scripts/check-') || 길.includes('/scripts/check-'));
+    return 자리 && 길.endsWith('.cjs');
+  });
+};
+
+/**
+ * `package.json` 류에서 **자 등록 줄만 걷어낸** 꼴. 견줄 때 쓴다.
+ *
+ * ★ **몸통 한 벌이다** — 자기점검도 이것을 부른다. 자 안에 사본을 적으면 몸통을
+ * 되돌려도 자는 제 사본을 보니 **되돌려가 안 운다**(12/3 에 창 넷이 각자 밟았다)
+ */
+function JSON깎기(글) {
+  const o = JSON.parse(글);
+  if (o && o.scripts && typeof o.scripts === 'object') {
+    const 남긴다 = {};
+    for (const [k, v] of Object.entries(o.scripts)) {
+      if (빌드열쇠.has(k) || !자등록인가(v)) 남긴다[k] = v;   // ★ 비키는 쪽이 좁다
+    }
+    o.scripts = 남긴다;
+  }
+  return JSON.stringify(o);
+}
+
 /**
  * 작업트리 blob 해시 ↔ index 해시 — **같으면 담을 것이 없다**(stat 만 어긋났다).
  *
@@ -508,8 +612,7 @@ function 글자바뀌었나(앞판, 뒤판, f) {
   // 안 닿는다. 그러나 `dependencies` 는 **닿으므로 그대로 견준다**
   if (ext === '.json') {
     try {
-      const 깎기 = (글) => { const o = JSON.parse(글); delete o.scripts; return JSON.stringify(o); };
-      return 깎기(앞) !== 깎기(뒤);
+      return JSON깎기(앞) !== JSON깎기(뒤);   // ★ 몸통 한 벌을 부른다 (사본 금지)
     } catch { return null; }
   }
   return null;                                  // yaml · html · 그림 — 못 가른다
