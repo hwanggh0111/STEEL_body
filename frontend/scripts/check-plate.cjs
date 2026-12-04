@@ -8,8 +8,47 @@ const fs = require('fs');
 const esbuild = require('esbuild');
 
 // 사전 검사(`check-data.cjs`)와 같은 방식 — ESM 을 한 번 묶어 node 에서 부른다
+// ── ★ **되돌려: 원판 계산의 선을 하나씩 걷어 본다** ── (2026-12-04 · 벼림 · 근호 155 순서 2번)
+//
+// 이 자는 `plateMath` 를 **진짜로 돌려** 사전 219개와 20~300kg 전부를 견주는데
+// **되돌려가 없었다.** 그러면 이 자의 통과는 「지금 맞다」만 말하고 **「지킨다」를
+// 말하지 않는다** — 누가 상한을 걷거나 「몰래 반올림」을 되살려도 울지 모른다.
+//
+// 그 선들이 이 파일 첫 줄에 적힌 약속이다 — **몰래 반올림하지 않는다 · 못 만드는
+// 무게는 모자란 만큼을 말한다 · 세상에 없는 바를 답하지 않는다.** 10/28 에 1000 을
+// 치면 「양쪽 25×10 + 20×10 + 15×2 + 10」을 **「딱 맞다」**고 답한 그 사고가 그 자리다.
+//
+// ★ 칸을 베껴 두 벌로 만들지 않는다 — `--되돌려` 는 **이 파일 자신을 네 번 돌린다**
+// (대조군 + 독 셋). 독은 **번들한 임시 사본의 글자**만 바꾼다(공유 트리의
+// `src/data/plateMath.js` 는 안 만진다). 과녁과 보는 손이 다른 파일이라 순환이 아니다.
+//
+// 독 셋 — ⑴ 한쪽 **총 장수 상한**을 걷는다 ⑵ 아무것도 안 올라갈 때 **모자람을
+// 0 으로**(= 몰래 반올림) ⑶ **빈 바보다 가벼운데 `null` 을 안 준다**
+const 독들 = {
+  '1': { 이름: '한쪽 총 장수 상한을 걷었다',
+    과녁: '&& perSide.length < PER_SIDE_MAX', 바꿈: '' },
+  '2': { 이름: '아무것도 안 올라갈 때 모자람을 0 으로 적는다 (몰래 반올림)',
+    과녁: 'return { perSide: [], total: bar, short: +(side * 2).toFixed(2), barOnly: true };',
+    바꿈: 'return { perSide: [], total: bar, short: 0, barOnly: true };' },
+  '3': { 이름: '빈 바보다 가벼운데 null 을 안 준다',
+    과녁: 'if (target < bar) return null;', 바꿈: 'if (false) return null;' },
+};
+const 독번호 = process.env.PLATE_REVERT || null;
+
 const bundle = (entry, out) => {
   esbuild.buildSync({ entryPoints: [entry], bundle: true, format: 'cjs', outfile: out, platform: 'node' });
+  // ★ 독은 **이 사본에만** 넣는다. 과녁 글자가 없으면 **터진다** — 식이 바뀌는 날
+  // 되돌려가 조용히 통과하지 않는다
+  if (독번호 && 독들[독번호] && /plateMath/.test(entry)) {
+    const 독 = 독들[독번호];
+    const 글 = fs.readFileSync(out, 'utf-8');
+    if (!글.includes(독.과녁)) {
+      console.log('터졌다: 되돌림 과녁을 번들에서 못 찾았다 — ' + 독.이름);
+      process.exit(1);
+    }
+    fs.writeFileSync(out, 글.replace(독.과녁, 독.바꿈), 'utf-8');
+    console.log('※ 되돌림 ' + 독번호 + ' — ' + 독.이름 + ' (아래에 FAIL 이 있어야 한다)');
+  }
   const m = require(process.cwd() + '/' + out);
   fs.unlinkSync(out);
   return m;
@@ -270,5 +309,33 @@ for (const bar of [20, 15]) {
 ok('워밍업 줄마다 꽂을 것을 말한다', noText.slice(0, 3), []);
 if (noText.length > 3) console.log('     … 모두 ' + noText.length + '곳 (3곳만 보여줬다)');
 
+// ── ★ 되돌려 FAIL — 저를 네 번 돌려 **독마다 어느 칸이 우는지** 적는다 ──
+if (process.argv.includes('--되돌려') && !독번호) {
+  console.log('');
+  console.log('── 되돌려 FAIL — 원판 계산의 선을 하나씩 걷어 본다 ──');
+  const 울어야한다 = (무엇, 참인가) => {
+    if (!참인가) bad += 1;
+    console.log((참인가 ? 'OK   ' : 'FAIL ') + 무엇);
+  };
+  const { spawnSync } = require('child_process');
+  const 돌리기 = (번호) => {
+    const r = spawnSync(process.execPath, [__filename], {
+      encoding: 'utf-8', env: { ...process.env, PLATE_REVERT: 번호 || '' },
+    });
+    const 글 = (r.stdout || '') + (r.stderr || '');
+    return { 나간값: r.status, 운칸: [...글.matchAll(/^FAIL (.+?) →/gm)].map((m) => m[1].trim()) };
+  };
+  const 대조 = 돌리기(null);
+  울어야한다('★ 대조군 — 그대로 돌리면 조용하다 (나간 값 0 · FAIL 0)',
+    대조.나간값 === 0 && 대조.운칸.length === 0);
+  for (const 번호 of Object.keys(독들)) {
+    const 결 = 돌리기(번호);
+    울어야한다('★ 독 ' + 번호 + ' — ' + 독들[번호].이름
+      + ' → 운다 (나간 값 ' + 결.나간값 + ' · 운 칸 ' + 결.운칸.length + '개)',
+      결.나간값 === 1 && 결.운칸.length > 0);
+    for (const n of 결.운칸.slice(0, 4)) console.log('         · ' + n);
+    if (결.운칸.length > 4) console.log('         … 그리고 ' + (결.운칸.length - 4) + '개 더');
+  }
+}
 console.log('\n' + (bad ? `${bad}건 어긋남` : '전부 통과'));
 process.exit(bad ? 1 : 0);
