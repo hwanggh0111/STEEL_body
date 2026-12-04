@@ -84,7 +84,11 @@ const KEEP = 120;
 // 다시 안 뽑히는** 일이 났다. 그 꼴을 되풀이하지 않는다 — 「서너 배」 선을 지켜
 // 300 → **400** 이다(11/13 실측으로 300 에서 169건이 뽑혔으니, 400 이면 120칸을
 // 채우고도 남는다). 비용은 `git log` 한 번이다.
-const SCAN = 400;
+// ★ **고정값이 아니라 `KEEP` 에 묶는다** (2026-12-04 · 벼림 · 근호가 찾았다).
+// 400 을 박아 두면 커밋이 쌓일 때마다 창이 밀려 **담긴 줄이 창 밖으로 나간다** —
+// 오늘 실제로 **두 건**(`8e464ff`·`c6e185b`)이 창 밖이었다. 아래 합집합이 그것을
+// 지켜 주지만, 훑는 창 자체도 `KEEP` 을 채울 만큼은 돼야 한다.
+const SCAN = Math.max(400, KEEP * 4);
 
 // 사용자가 볼 이유가 있는 것만. chore·docs·refactor·test·style 은 화면이 안 바뀐다
 const SHOWN = {
@@ -475,6 +479,48 @@ function build() {
   };
 }
 
+// ── ★ **담긴 줄을 창 밖으로 버리지 않는다 — 합집합으로 쓴다** ──
+// (2026-12-04 · 벼림 · 근호가 전수로 찾았다)
+//
+// 근호 실측 — 딴 작업나무에서 돌리니 **「118건만 나왔습니다 — 있던 120건을 그대로
+// 둡니다」**. 담긴 120건 중 **두 건이 `-n` 창 밖**이었다(`8e464ff`·`c6e185b`).
+// 지금은 「줄면 안 쓴다」가 막고 있지만 그건 **일시 방패**다 — 공지 대상 커밋이
+// **셋만 더** 생기면 뽑은 수가 `KEEP` 을 넘어 쓰기가 열리고, **그때 그 두 건은
+// 없는 채로 쓰인다.** 오늘 `de57af0` 가 걷히고 `69fe790` 가 밀려난 그 꼴의
+// **구조적 뿌리**가 이것이다.
+//
+// ★ 주인이 11/11 에 세운 선이 그대로 답이다 — **「공지에서 사라지는 것이 한 줄
+// 늘어나는 것보다 나쁘다.」** 공지는 **과거가 안 바뀌는 글**이라, 훑는 창이
+// 밀렸다고 **이미 사람이 읽은 줄을 지우면 안 된다.**
+//
+// 그래서 **뽑은 것 ∪ 담긴 것**으로 쓴다. 길이는 그대로 `KEEP` 이 막고(날짜 내림차순
+// 으로 앞에서 KEEP 만), 늙어서 밀려나는 것은 정상이다 — **창이 못 봐서 사라지는
+// 것**만 막는다.
+//
+// ★ 해시 길이는 **글자로 견주지 않는다** — 7자 ↔ 8자가 섞인다(오늘 그래서
+// `check-changelog` 가 터졌다). **짧은 쪽이 긴 쪽의 머리**면 같은 커밋이다.
+const 같은커밋 = (a, b) => {
+  if (!a || !b) return false;
+  const 짧 = a.length <= b.length ? a : b;
+  const 긴 = a.length <= b.length ? b : a;
+  return 짧.length >= 7 && 긴.startsWith(짧);
+};
+
+/** 담긴 것 중 **이번에 못 뽑은 줄**을 이어 붙인다 (창 밖으로 나간 것) */
+function 이어붙이기(뽑은것) {
+  if (!existsSync(OUT)) return { items: 뽑은것, 이어붙인것: [] };
+  let 담긴 = [];
+  try {
+    const j = JSON.parse(readFileSync(OUT, 'utf8'));
+    담긴 = Array.isArray(j.items) ? j.items : [];
+  } catch { return { items: 뽑은것, 이어붙인것: [] }; }
+  const 있나 = (h) => 뽑은것.some((x) => 같은커밋(x.hash, h));
+  const 이어붙인것 = 담긴.filter((r) => r && r.hash && !있나(r.hash));
+  // 날짜 내림차순 — 같은 날은 **담긴 차례**를 지킨다(과거 글의 순서를 안 흔든다)
+  const 합 = 뽑은것.concat(이어붙인것).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  return { items: 합.slice(0, KEEP), 이어붙인것 };
+}
+
 let data;
 try {
   data = build();
@@ -506,6 +552,18 @@ function keptCount() {
 
 let shallow = false;
 try { shallow = git(['rev-parse', '--is-shallow-repository']).trim() === 'true'; } catch { /* 모르면 아래 셈으로 본다 */ }
+
+// ★ **합집합을 먼저 적용한다** — 그 뒤에 「줄었나」를 본다. 순서를 바꾸면
+// 합집합이 살린 줄을 보호장치가 못 보고 그대로 나간다
+if (Array.isArray(data.items) && data.items.length) {
+  const 합 = 이어붙이기(data.items);
+  if (합.이어붙인것.length) {
+    console.log('[changelog] ★ 창 밖으로 나간 담긴 줄 ' + 합.이어붙인것.length
+      + '건을 이어 붙였다 — ' + 합.이어붙인것.slice(0, 3).map((r) => r.hash).join(' ')
+      + (합.이어붙인것.length > 3 ? ' …' : ''));
+  }
+  data.items = 합.items;
+}
 
 const kept = keptCount();
 if (kept > data.items.length) {

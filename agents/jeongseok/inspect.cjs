@@ -202,6 +202,27 @@ function 되돌려(조용히 = false) {
     보다('분해능 0 이면 뒤처짐 0 이 **잰 수**다',
       라이브판정(['ddb4366'], 'ddb4366', { ddb4366: 0 }, 0).뒤처짐 === 0);
 
+    // ── ★ **짧은 해시가 7자 → 8자로 늘었다** ── (2026-12-04 · 벼림이 `abcc3584` 로
+    // 같은 류를 고쳤다 · 「아무도 아무것도 안 고쳤는데 전수가 빨개진다」)
+    //
+    // `git rev-parse --short` 가 이 저장소에서 이미 **8자**를 낸다(커밋이 늘어 7자로는
+    // 모호해졌다). `build.json` 은 아직 7자지만 **다음 생성에서 8자가 적히는 날** 이
+    // 자가 열쇠를 하나도 못 센다. 내 쪽에 그 가정이 **세 자리** 있었다
+    보다('★ 8자 짧은 해시도 센다 (`rev-parse --short` 가 이미 8자다)',
+      라이브판정(['abcc3584'], 'abcc3584', { abcc3584: 0 }, 0).판정 === 'PASS');
+    보다('  7자도 그대로 센다 (`build.json` 은 아직 7자다)',
+      라이브판정(['ddb4366'], 'ddb4366', { ddb4366: 0 }, 0).판정 === 'PASS');
+    보다('★ 되돌려: 7자만 받던 식은 8자 열쇠를 **하나도 못 센다**',
+      ['abcc3584'].filter((k) => /^[0-9a-f]{7}$/.test(k)).length === 0
+      && ['abcc3584'].filter((k) => /^[0-9a-f]{7,40}$/.test(k)).length === 1);
+    // ★ **내 첫 못이 틀렸다 — 그 자리는 원래 동작했다.** 조각에서 목록을 찾는 식
+    // (`key:"…"`)은 **앵커가 없어** 8자 열쇠의 **접두 7자**를 매치한다. 즉 존재
+    // 판정으로는 멀쩡했다. 앵커(`$`)가 붙은 **두 자리**가 진짜 결함이었고 그 둘을
+    // 고쳤다. 그래도 `{7,40}` 로 적어 두는 쪽이 낫다 — **열쇠를 통째로** 잡는다
+    보다('  라이브 목록 식은 8자를 **통째로** 잡는다 (옛 식은 7자로 잘라 잡았다)',
+      (/key:"(?:([0-9a-f]{7,40})|n-20)/.exec('key:"abcc3584"') || [])[1] === 'abcc3584'
+      && (/key:"(?:([0-9a-f]{7})|n-20)/.exec('key:"abcc3584"') || [])[1] === 'abcc358');
+
     // ── ★ **내 자가 거짓 PASS 를 못으로 박고 있었다** ── (2026-12-03 · 근호 FAIL ①)
     //
     // 여기 있던 줄이 이것이었다 —
@@ -353,6 +374,30 @@ function 되돌려(조용히 = false) {
       // 자가 제 사본을 보게 되고, `render.yaml` 이 바뀌어도 자만 모른다
       보다('★ 닿는 열쇠를 `render.yaml` 에서 끌어왔다 (`npm install` · `npm run build`)',
         (() => { const s = 닿는열쇠(); return !!s && s.has('postinstall') && s.has('build') && s.has('prebuild'); })());
+      // ★ **주석 안 `npm run …` 은 안 끌어온다** (근호가 받아낸 그 자리 · `render.yaml:121`)
+      보다('★ 주석 안 `npm run …` 은 **안 끌어온다** (`oauth` 가 그렇게 들어와 있었다)',
+        (() => { const s = 닿는열쇠(); return !!s && !s.has('oauth'); })());
+      보다('  그래서 순수 자 등록(`"oauth": "node scripts/check-oauth.cjs"`)은 비켜진다',
+        JSON깎기('{"scripts":{"oauth":"node scripts/check-oauth.cjs"}}')
+        === JSON깎기('{"scripts":{"oauth":"node scripts/check-oauth2.cjs"}}'));
+      // ★ 되돌려 — 주석을 안 걷으면 그 열쇠가 들어와 **거짓 경보**가 난다
+      보다('★ 되돌려: 주석을 안 걷으면 주석 안 `npm run X` 가 끌려온다',
+        (() => {
+          const 가짜 = '    # (`npm run 되돌려시험` 이 돈다)\n    buildCommand: npm install\n';
+          const 식 = /npm\s+run\s+([\w가-힣:.-]+)/g;
+          const 안걷음 = new Set([...가짜.matchAll(식)].map((m) => m[1]));
+          const 걷음 = new Set([...가짜.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n')
+            .matchAll(식)].map((m) => m[1]));
+          return 안걷음.has('되돌려시험') && !걷음.has('되돌려시험');
+        })());
+      // ★ **한글 열쇠를 끌어온다** — 실재한다(`backend/package.json` 의 `"오류"`)
+      보다('★ 한글 `npm run` 열쇠도 끌어온다 (`\\w` 는 ASCII 뿐이라 못 봤다)',
+        (() => {
+          const 가짜 = '    buildCommand: npm run 오류 && npm install\n';
+          const 끌 = new Set([...가짜.matchAll(/npm\s+run\s+([\w가-힣:.-]+)/g)].map((m) => m[1]));
+          const 옛 = new Set([...가짜.matchAll(/npm\s+run\s+([\w:.-]+)/g)].map((m) => m[1]));
+          return 끌.has('오류') && !옛.has('오류');   // ★ 되돌려가 같은 줄에 있다
+        })());
       보다('★ 빌드 열쇠는 **이름으로** 막는다 — 값이 자 등록처럼 보여도',
         JSON깎기('{"scripts":{"prebuild":"node scripts/check-foo.cjs"}}')
         !== JSON깎기('{"scripts":{"prebuild":"node scripts/check-bar.cjs"}}'));
@@ -516,12 +561,41 @@ function 닿는열쇠() {
   if (_닿는열쇠 !== undefined) return _닿는열쇠;
   _닿는열쇠 = null;
   try {
-    const y = fs.readFileSync(path.join(ROOT, 'render.yaml'), 'utf8');
+    const 날 = fs.readFileSync(path.join(ROOT, 'render.yaml'), 'utf8');
+    // ── ★ **주석을 먼저 걷는다** ── (2026-12-04 · 근호가 받아냈다 · `52fdad7` FAIL)
+    //
+    // `render.yaml:121` 은 **주석 줄**이다 —
+    //
+    //     # 넷 다 **길은 코드에 살아 있다**(`npm run oauth` 가 끝까지 돌려본다).
+    //
+    // 첫 판이 주석을 안 가려 **`oauth` 가 「라이브에 닿는 열쇠」로 들어갔다.** 그래서
+    // `backend/package.json` 의 `"oauth": "node scripts/check-oauth.cjs"`(**순수 자
+    // 등록**) 한 줄을 바꾸면 「글자 바뀐 자리」가 **1 → 2** 로 늘었다(근호가 재서 봤다).
+    //
+    // ★ **거짓 PASS 는 아니지만 거짓 경보다** — 자용 열쇠를 건드리는 커밋마다
+    // 「라이브에 안 들었다」가 떠서 사람이 **헛되게 라이브 조각을 뒤진다.** 이 자의
+    // 비대칭은 「모르면 견준다」인데, 여기서는 **아는 것을 모른다고 적는** 쪽이라
+    // 비대칭의 값이 아니라 그냥 낭비다.
+    //
+    // 걷는 법 — 줄 앞이 공백+`#` 이면 **줄을 버리고**, 아니면 `#` 앞까지만 본다.
+    // (따옴표 안 `#` 은 지금 이 파일에 없다 — 근호와 내가 둘 다 봤다. 생기는 날
+    // 이 줄을 다시 읽어라: 그때는 `#` 앞을 자르는 쪽이 명령을 잘라 **덜 끌어오고**,
+    // 덜 끌어오면 그 열쇠를 **견주는** 쪽으로 기운다 — 안전한 방향이다)
+    const y = 날.split('\n')
+      .filter((l) => !/^\s*#/.test(l))
+      .map((l) => (l.includes('#') ? l.slice(0, l.indexOf('#')) : l))
+      .join('\n');
     const s = new Set();
     if (/npm\s+(?:install|ci)\b/.test(y)) {
       for (const k of ['preinstall', 'install', 'postinstall', 'prepare']) s.add(k);
     }
-    for (const m of y.matchAll(/npm\s+run\s+([\w:.-]+)/g)) {
+    // ★ **한글 열쇠를 끌어온다** — `\w` 는 ASCII 뿐이라 `npm run 오류` 를 못 봤다.
+    // 내 되돌려 못이 그것을 찾아냈다(가짜에 한글 이름을 먹였더니 안 잡혔다).
+    // 실재한다: `backend/package.json` 에 `"오류"`(근호 전담 `npm run 오류`)가 있고,
+    // 이 집은 **자 파일 이름엔 한글을 안 쓰지만 `scripts` 열쇠엔 쓴다.** 지금
+    // `render.yaml` 이 한글 `npm run` 을 안 부르지만, **부르는 날 그 열쇠가 조용히
+    // 비켜진다** — 거짓 PASS 갈래다
+    for (const m of y.matchAll(/npm\s+run\s+([\w가-힣:.-]+)/g)) {
       s.add(m[1]); s.add('pre' + m[1]); s.add('post' + m[1]);
     }
     for (const m of y.matchAll(/npm\s+(start|test|stop|restart)\b/g)) {
@@ -856,7 +930,11 @@ const 정상지연 = 3;
  */
 function 라이브판정(라이브열쇠, head판, 거리, 구분불가 = null, 글자자리수 = null) {
   const 있나 = 라이브열쇠.includes(head판);
-  const 아는것 = 라이브열쇠.filter((k) => /^[0-9a-f]{7}$/.test(k) && 거리[k] != null);
+  // ★ **7자로 못 박지 않는다** — `git rev-parse --short` 가 이 저장소에서 이미 **8자**를
+  // 낸다(커밋이 늘어 7자로는 모호해졌다). `build.json` 은 아직 7자이지만 다음 생성에서
+  // 8자가 적히는 날 이 자가 열쇠를 **하나도 못 센다**. 벼림이 같은 류를 `abcc3584` 로
+  // 고쳤고(「아무도 아무것도 안 고쳤는데 전수가 빨개진다」), 내 쪽 세 자리가 그 류다
+  const 아는것 = 라이브열쇠.filter((k) => /^[0-9a-f]{7,40}$/.test(k) && 거리[k] != null);
   const 뒤처짐 = 아는것.length ? Math.min(...아는것.map((k) => 거리[k])) : null;
   if (있나) {
     // ★ 여기서 0 을 박던 것이 첫 구멍이었다. **그걸 고치고도 구멍이 남았다** —
@@ -946,7 +1024,8 @@ async function 실물() {
     const r = await live('/' + c.replace(/^\/+/, ''));
     if (!r || r.status !== 200) continue;
     if (/feed-detail\.json/.test(r.text)) 본문조각 = { c, t: r.text };
-    if (/key:"(?:[0-9a-f]{7}|n-20)/.test(r.text)) 목록조각 = { c, t: r.text };
+    // ★ 7자로 못 박지 않는다 (위 `아는것` 의 그 까닭 — 짧은 해시가 8자가 됐다)
+    if (/key:"(?:[0-9a-f]{7,40}|n-20)/.test(r.text)) 목록조각 = { c, t: r.text };
     if (목록조각 && 본문조각) break;
   }
 
@@ -1004,7 +1083,8 @@ async function 실물() {
         const 열쇠들 = Object.keys(detJ);
         const 거리 = {};
         for (const k of 열쇠들) {
-          if (!/^[0-9a-f]{7}$/.test(k)) continue;
+          // ★ 7자로 못 박지 않는다 (위 `아는것` 의 그 까닭)
+          if (!/^[0-9a-f]{7,40}$/.test(k)) continue;
           const n = git('rev-list', '--count', `${k}..HEAD`);
           if (n && /^\d+$/.test(n.trim())) 거리[k] = Number(n.trim());
         }
