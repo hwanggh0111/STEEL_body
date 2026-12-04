@@ -8,8 +8,39 @@
 const esbuild = require('esbuild');
 const fs = require('fs');
 
+// ── ★ **되돌려: 지키는 선을 하나씩 걷어 본다** ── (2026-12-04 · 벼림 · 근호 155 순서)
+// 이 자는 `customTones` 를 **진짜로 돌려** 내가 만든 알림 소리를 재는데 **되돌려가 없었다.**
+// 
+// 지키는 선 — **소리 개수 상한 · 이름 길이 상한 · 이름이 비면 기본 이름.**
+// 상한이 무너지면 사람이 만든 목록이 화면·저장에서 **잘리거나 넘쳐** 터지고,
+// 이름 상한이 무너지면 **칸 밖으로 글자가 나간다**(폰에서 줄이 깨진다).
+// 
+// ★ 과녁은 **번들된 꼴**로 적는다 — esbuild 가 `export const` 를 `var` 로 바꾸고
+// 한글을 `\uXXXX` 로 적는다. 소스 글자 그대로 적으면 **못 찾아 터진다**(12/4 에 두 번 밟았다).
+//
+// ★ 칸을 베껴 두 벌로 만들지 않는다 — `--되돌려` 는 **이 파일 자신을** 대조군 +
+// 독만큼 돌린다. 독은 **번들한 임시 사본의 글자**만 바꾼다(소스는 안 만진다).
+// 과녁과 보는 손이 **다른 파일**이라 순환이 아니고, 과녁 글자가 없으면 **터진다** —
+// 식이 바뀌는 날 되돌려가 조용히 통과하지 않는다.
+const 독들 = {
+  '1': { 이름: "소리 개수 상한을 사실상 없앤다 (6 → 9999)", 과녁: "var MAX_TONES = 6;", 바꿈: "var MAX_TONES = 9999;" },
+  '2': { 이름: "이름 길이 상한을 없앤다 (6 → 9999)", 과녁: "var NAME_MAX = 6;", 바꿈: "var NAME_MAX = 9999;" },
+  '3': { 이름: "이름이 비어도 기본 이름을 안 준다", 과녁: ".slice(0, NAME_MAX) || \"\\uB0B4 \\uC18C\\uB9AC\"", 바꿈: ".slice(0, NAME_MAX) || \"\"" },
+};
+const 독번호 = process.env.TONE_REVERT || null;
 const bundle = (entry, out) => {
   esbuild.buildSync({ entryPoints: [entry], bundle: true, format: 'cjs', outfile: out, platform: 'node' });
+  // ★ 독은 **이 사본에만** 넣는다
+  if (독번호 && 독들[독번호] && /customTones/.test(entry)) {
+    const 독 = 독들[독번호];
+    const 글 = fs.readFileSync(out, 'utf-8');
+    if (!글.includes(독.과녁)) {
+      console.log('터졌다: 되돌림 과녁을 번들에서 못 찾았다 — ' + 독.이름);
+      process.exit(1);
+    }
+    fs.writeFileSync(out, 글.replace(독.과녁, 독.바꿈), 'utf-8');
+    console.log('※ 되돌림 ' + 독번호 + ' — ' + 독.이름 + ' (아래에 FAIL 이 있어야 한다)');
+  }
   const m = require(process.cwd() + '/' + out);
   fs.unlinkSync(out);
   return m;
@@ -213,6 +244,40 @@ ok("  고른 사람에게만 보인다", /where !== 'gym'/.test(rb), true);
 ok('  마이크는 눌러야 돈다 (스스로 안 켠다)', /breath\.start\(\)/.test(rb), true);
 ok('  휴식이 끝나면 끈다', /deadline == null && breath\.on/.test(rb), true);
 
+// ── ★ 되돌려 FAIL — 저를 여러 번 돌려 **독마다 어느 칸이 우는지** 적는다 ──
+if (process.argv.includes('--되돌려') && !독번호) {
+  console.log('');
+  console.log('── 되돌려 FAIL — 지키는 선을 하나씩 걷어 본다 ──');
+  const 울어야한다 = (무엇, 참인가) => {
+    if (!참인가) bad += 1;
+    console.log((참인가 ? 'OK   ' : 'FAIL ') + 무엇);
+  };
+  const { spawnSync } = require('child_process');
+  const 돌리기 = (번호) => {
+    const r = spawnSync(process.execPath, [__filename],
+      { encoding: 'utf-8', env: { ...process.env, TONE_REVERT: 번호 || '' } });
+    const 글 = (r.stdout || '') + (r.stderr || '');
+    return {
+      나간값: r.status,
+      운칸: [...글.matchAll(/^FAIL (.+?) →/gm)].map((m) => m[1].trim()),
+      // ★ **「터졌다」와 「칸이 없다」를 가른다** — 둘 다 「운 칸 0」으로 보이면
+      // 과녁이 바뀐 날(= 독이 안 들어간 날)을 「자에 칸이 없다」로 잘못 읽는다
+      터졌나: /터졌다:/.test(글),
+    };
+  };
+  const 대조 = 돌리기(null);
+  울어야한다('★ 대조군 — 그대로 돌리면 조용하다 (나간 값 0 · FAIL 0)',
+    대조.나간값 === 0 && 대조.운칸.length === 0 && !대조.터졌나);
+  for (const 번호 of Object.keys(독들)) {
+    const 결 = 돌리기(번호);
+    울어야한다('★ 독 ' + 번호 + ' — ' + 독들[번호].이름
+      + ' → 운다 (나간 값 ' + 결.나간값 + ' · 운 칸 ' + 결.운칸.length + '개'
+      + (결.터졌나 ? ' · ★**독이 안 들어갔다 — 과녁을 못 찾아 터졌다**' : '') + ')',
+      결.나간값 === 1 && 결.운칸.length > 0 && !결.터졌나);
+    for (const n of 결.운칸.slice(0, 4)) console.log('         · ' + n);
+    if (결.운칸.length > 4) console.log('         … 그리고 ' + (결.운칸.length - 4) + '개 더');
+  }
+}
 console.log('');
 console.log(bad ? bad + '건 어긋남' : '모두 통과');
 process.exitCode = bad ? 1 : 0;
