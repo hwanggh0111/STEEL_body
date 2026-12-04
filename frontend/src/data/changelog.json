@@ -1,6 +1,15 @@
 {
-  "generated": "2026-12-03",
+  "generated": "2026-12-04",
   "items": [
+    {
+      "hash": "298cb19",
+      "date": "2026-12-04",
+      "type": "fix",
+      "label": "고침",
+      "scope": "화면",
+      "text": "★ **움직임을 줄여둔 사람에게 JS 가 여덟 자리에서 스르륵을 강제했다 — 몸통 한 벌로 모으고 자를 세운다** (맵시)",
+      "detail": "운영체제에서 「동작 줄이기」를 켜는 사람은 취향으로 켜는 것이 아니다 — 미끄러지는\n화면에 **멀미가 난다**(전정기관 쪽). 세트 사이에 보는 앱이라 가장 자주 닿는 자리가\n바로 올려주는 스르륵이다.\n\n**왜 아무도 못 봤나.** `styles/globals.css:872` 에 전역 막이 있다 —\n`animation-duration: .01ms !important` · `transition-duration: .01ms !important` ·\n`scroll-behavior: auto !important`. 그래서 「덮었다」로 보였고 꼴 자 **열넷**이\n전부 통과였다(zoom·type·contrast·narrow·modal·aria·corner·tap·saysize·blank·\nshrink·scroll·layer·devframe). …"
+    },
     {
       "hash": "742d314",
       "date": "2026-12-03",
@@ -711,15 +720,6 @@
       "scope": "UI",
       "text": "**✕ 의 안 보이는 과녁이 옆 ✎ 을 덮었다** — 폰에서 ✕ 자체를 44 폭으로 (e3fdabf 정정)",
       "detail": "- `.delete-btn::after`(사방 12) 를 걷는다 — 운동 · 인바디 카드는 ✎ 이 4px 옆이라 ✎ 오른쪽 8px 을\n  덮었고, 그 자리를 누르면 지우기 확인창이 떴다 (근호 판정 · 벼림 전달)\n- pointer: coarse 에서 `.delete-btn { min-width: 44px }` — 보이는 자리가 넓어져 ✎ 이 비켜선다\n- 터치 Chrome 에서 ✎ 오른쪽 끝 1·3px · 가운데를 찍어 셋 다 ✎ (280 · 360)\n- check-tap: 제 폭 44 · ::after 없음 · ✎ 옆 ✕ 에 tap-box/round 없음 (되돌려-FAIL 2 · 1)"
-    },
-    {
-      "hash": "fbb09cf",
-      "date": "2026-11-25",
-      "type": "feat",
-      "label": "새 기능",
-      "scope": "알림",
-      "text": "**마지막으로 나간 알림**을 말한다 — 보내려 한 날이 아니라 나간 날 (시안 1125 ②)",
-      "detail": "「알림이 안 와요」에서 서버가 안 보낸 것과 폰이 안 띄운 것을 가를 길이 없었다.\n`last_sent_date` 는 두 번 안 가게 **보내기 전에** 적어서(reminderRunner.js:44) 못 보낸\n날도 남는다 — 그대로 보이면 서버 탓이 폰 탓으로 읽힌다(근호 검사).\n\n- 서버: 한 대 이상 나갔을 때만(`n > 0`) `last_delivered_date` 를 적는다(db 칸 1 · blobs JSON 이라 옮길 것 없음)\n- 화면: 알림 화면에 「마지막으로 나간 알림 — 11월 23일 (월) · 받는 기기 중 한 대 이상」\n  · 「이 폰」이라고 단정하지 않는다(사람 단위다) · 나간 적 없으면 안 그린다\n  · 날짜는 쪼개서 이 기기 달력으로 푼다(UTC 자정으로 풀면 서쪽에서 하루 앞 요일)\n- 사람이 PUT 으로 못 적 …"
     }
   ]
 }

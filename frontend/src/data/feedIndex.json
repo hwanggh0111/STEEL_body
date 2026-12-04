@@ -1,6 +1,6 @@
 {
   "note": "뽑아 적은 파일이다. 손으로 고치지 않는다 — notices.json 에서 고치고 `npm run feed`. 본문(detail)은 public/feed-detail.json 에 따로 있고 화면이 펼칠 때 받는다.",
-  "detailVersion": "927ae2a4bf",
+  "detailVersion": "092df2ba2d",
   "items": [
     {
       "key": "n-2026-11-30-map",
@@ -506,6 +506,14 @@
       "date": "2026-08-20",
       "text": "이 목록은 이제 자동으로 채워집니다",
       "notice": true,
+      "has": true
+    },
+    {
+      "key": "298cb19",
+      "date": "2026-12-04",
+      "text": "움직임을 줄여둔 사람에게 JS 가 여덟 자리에서 스르륵을 강제했다 — 몸통 한 벌로 모으고 자를 세운다 (맵시)",
+      "label": "고침",
+      "scope": "화면",
       "has": true
     },
     {
@@ -1136,14 +1144,6 @@
       "text": "✕ 의 안 보이는 과녁이 옆 ✎ 을 덮었다 — 폰에서 ✕ 자체를 44 폭으로 (e3fdabf 정정)",
       "label": "고침",
       "scope": "UI",
-      "has": true
-    },
-    {
-      "key": "fbb09cf",
-      "date": "2026-11-25",
-      "text": "마지막으로 나간 알림을 말한다 — 보내려 한 날이 아니라 나간 날 (시안 1125 ②)",
-      "label": "새 기능",
-      "scope": "알림",
       "has": true
     }
   ]
